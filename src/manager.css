@@ -301,3 +301,23 @@
     display: none;
   }
 }
+
+.erp{background:#f4f7f9;color:#182f3d;grid-template-columns:240px minmax(0,1fr)}
+.erp aside{background:linear-gradient(165deg,#112f38,#092932);padding:22px 15px;gap:3px;scrollbar-width:thin;scrollbar-color:#375962 transparent}
+.erp aside a{font-size:13px;font-weight:550;color:#c3d4d9;gap:13px;padding:10px 14px}
+.erp aside a.logo{font-size:22px;color:white;margin:0 6px;padding:0 0 13px}
+.erp aside .logo i{background:#26bfa4;color:#063432}
+.erp aside a.selected{color:#fff;background:#007d6d;box-shadow:inset 0 1px #ffffff21}
+.erp aside small{font-size:10px;color:#94b3bc}
+.erp aside a span{margin-left:auto}
+.erp .surface{padding:26px 3.4%;max-width:1580px}
+.erp .bar{padding:15px 3.4%;position:sticky;top:0;z-index:3;font-size:13px}
+.erp .bar a{gap:5px}
+.erp .bar .lang{border-right:1px solid #dbe7e8;padding-right:14px}
+.erp .notice{top:75px}
+.erp .surface>div:first-child>div>small{font-size:10px;color:#077468}
+.erp .surface h2{font-weight:750}
+.erp button:focus-visible,.erp a:focus-visible{outline:3px solid #21b398;outline-offset:2px}
+.erp .veil{position:fixed;inset:0;z-index:4;background:#09293670}
+@media(max-width:1080px){.erp aside.opened{position:fixed;inset:0 auto 0 0;z-index:5;height:100dvh}}
+@media(max-width:540px){.erp .bar .flex{gap:9px}.erp .surface{padding:20px 14px}.erp .primary{font-size:12px}.erp .bar select{max-width:115px}}

@@ -45,7 +45,7 @@ import "./manager.css";
 import { rights, allowed, refund, readFile, exportFile } from "./operations";
 import Review from "./Review.vue";
 import CatalogTools from "./CatalogTools.vue";
-import Office from "./Office.vue";
+import Overview from "./Overview.vue";import Office from "./Office.vue";
 import {
   Users,
   Truck,
@@ -117,7 +117,7 @@ const customer = ref("Walk-in"),
   employee = ref("Counter 1");
 const menu = ref(false),
   q = ref(""),
-  filter = ref("All"),
+  filter = ref(route.query.filter||"All"),
   error = ref(""),
   success = ref(""),
   edit = ref(),
@@ -136,34 +136,14 @@ const expiring = computed(() =>
   db.batches.filter((b) => b.qty && b.expiry <= date(60)),
 );
 const queue = computed(() => db.orders.filter((o) => !closed(o)));
-const sales = computed(() => db.orders.filter((o) => o.paid && !o.refunded));
-const sum = (rows, key) => round(rows.reduce((n, r) => n + r[key], 0));
-const days = computed(() =>
-  Array.from({ length: 7 }, (_, i) => {
-    const day = date(i - 6);
-    return {
-      day,
-      value: sum(
-        sales.value.filter((o) => o.completed === day),
-        "total",
-      ),
-    };
-  }),
-);
-const metrics = computed(() => [
-  ["Sales today", money(days.value[6].value), "pos"],
-  ["Open orders", queue.value.length, "orders"],
-  ["Low stock", low.value.length, "inventory"],
-  ["Expiry alerts", expiring.value.length, "batches"],
-]);
-const filtered = computed(() =>
+const sum=(rows,key)=> round(rows.reduce((n,r)=>n+r[key],0));const filtered = computed(() =>
   products.filter(
     (p) =>
       search(p, q.value) &&
       (page !== "pos" || p.active) &&
       (filter.value === "All" ||
         (filter.value === "Low" && low.value.includes(p)) ||
-        (filter.value === "Archived" && !p.active) ||
+        (filter.value==="Healthy"&&p.active&&p.stock>p.min)||(filter.value==="Out of stock"&&p.active&&!p.stock)||(filter.value === "Archived" && !p.active) ||
         (filter.value === "Available" && p.stock > 0 && p.active)),
   ),
 );
@@ -331,12 +311,12 @@ function closeTill() {
       >
       <RouterLink to="/" class="backshop"><ArrowLeft />{{ $l("Storefront") }}</RouterLink>
     </aside>
-    <div class="workspace">
-      <div class="bar row">
+    <button v-if="menu" class="veil" @click="menu=false" :aria-label="$l('Close menu')"></button><div class="workspace">
+      <div class="bar row" :title="$l('Role switcher simulates permissions. Use only fictional records.')">
         <button :aria-label="$l(menu?'Close menu':'Open menu')" class="hamburger" @click="menu = !menu"><Menu /></button
         ><span>{{ $l("Pharmacy manager /") }} {{ $l(title) }}</span>
         <div class="flex items-center gap-4">
-          <button class="lang" @click="bengali=!bengali">{{bengali?"English":"বাংলা"}}</button><RouterLink to="/admin/alerts"><Bell />{{ $l(alerts.length) }}</RouterLink
+          <button class="lang" @click="bengali=!bengali">{{bengali?"English":"বাংলা"}}</button><RouterLink to="/admin/alerts" :aria-label="$l('Alerts')"><Bell />{{ $l(alerts.length) }}</RouterLink
           ><select v-model="role" :aria-label="$l('Preview role')">
             <option :value="r" v-for="r in Object.keys(rights)">{{ $l(r) }}</option>
           </select>
@@ -350,13 +330,10 @@ function closeTill() {
         >
       </div>
       <div class="surface" v-else>
-        <small
-          >{{ $l("Role switcher simulates permissions. Use only fictional records.") }}</small
-        >
         <div class="row mb-6">
           <div>
             <small>{{ $l("MAIN BRANCH · LOCAL DEMO") }}</small>
-            <h2>{{ $l(title) }}</h2>
+            <h2>{{page==="overview"?(bengali?"ব্যবসার সারসংক্ষেপ":"Business overview"):$l(title)}}</h2>
           </div>
           <RouterLink v-if="page === 'overview'" class="primary" to="/admin/pos"
             ><ScanLine />{{ $l("New sale") }}</RouterLink
@@ -406,69 +383,7 @@ function closeTill() {
           :page="page"
           :run="run"
         />
-        <template v-if="page === 'overview'">
-          <div class="metrics">
-            <RouterLink
-              v-for="[label, value, id] in metrics"
-              :key="id"
-              :to="'/admin/' + id"
-              class="tile"
-              ><div class="row">{{ $l(label) }}<ArrowUpRight /></div>
-              <h2>{{ $l(value) }}</h2></RouterLink
-            >
-          </div>
-          <div class="split">
-            <section class="tile">
-              <h3>{{ $l("Sales trend") }}</h3>
-              <p>{{ $l("Last seven days ·") }} {{ money(sum(days, "value")) }}</p>
-              <div v-if="!sum(days, 'value')" class="emptytrend">
-                <ScanLine /><b>{{ $l("Ready for your first sale") }}</b>
-                <p>{{ $l("Completed orders will appear here.") }}</p>
-                <RouterLink class="outline" to="/admin/pos"
-                  >{{ $l("Open register →") }}</RouterLink
-                >
-              </div>
-              <div v-else class="trend">
-                <div v-for="d in days" :key="d.day">
-                  <small>{{ $l(d.value || "–") }}</small
-                  ><i
-                    :style="{
-                      height:
-                        Math.max(
-                          3,
-                          (d.value / Math.max(1, ...days.map((x) => x.value))) *
-                            145,
-                        ) + 'px',
-                    }"
-                  ></i
-                  ><small>{{ $l(d.day.slice(5)) }}</small>
-                </div>
-              </div>
-            </section>
-            <section class="tile">
-              <h3>{{ $l("Reorder soon") }}</h3>
-              <RouterLink
-                v-for="p in low.slice(0, 5)"
-                :key="p.id"
-                class="line row"
-                to="/admin/inventory"
-                >{{ $l(p.name) }}<mark>{{ $l(p.stock) }} {{ $l("left") }}</mark></RouterLink
-              >
-              <p v-if="!low.length">{{ $l("All products above threshold.") }}</p>
-            </section>
-          </div>
-          <section class="tile">
-            <div class="row">
-              <h3>{{ $l("Recent activity") }}</h3>
-              <RouterLink to="/admin/activity">{{ $l("View log →") }}</RouterLink>
-            </div>
-            <p v-if="!db.log.length"> {{ $l("Start a sale or receive stock to see activity here.") }} </p>
-            <div v-for="l in db.log.slice(0, 4)" class="row line">
-              {{ $l(l.action) }}
-              <p>{{ $l(l.detail) }}</p>
-            </div>
-          </section>
-        </template>
+        <Overview v-if="page==='overview'"/>
         <form v-if="edit" class="tile fields" @submit.prevent="run(save)">
           <h3>{{ $l(find(edit.id) ? "Edit" : "New") }} {{ $l("product") }}</h3>
           <label
@@ -574,7 +489,7 @@ function closeTill() {
             "
           />
           <select v-if="page === 'inventory'" v-model="filter">
-            <option :value="f" v-for="f in ['All', 'Available', 'Low', 'Archived']">
+            <option :value="f" v-for="f in ['All', 'Available', 'Low','Healthy','Out of stock', 'Archived']">
               {{ $l(f) }}
             </option>
           </select>
@@ -684,7 +599,7 @@ function closeTill() {
               <tr
                 v-for="b in [...db.batches]
                   .sort((a, b) => a.expiry.localeCompare(b.expiry))
-                  .filter((b) => search(find(b.pid), q) || b.id.includes(q))"
+                  .filter(b=>!route.query.expiry||expiring.includes(b)).filter((b) => search(find(b.pid), q) || b.id.includes(q))"
                 :key="b.id"
               >
                 <td>
