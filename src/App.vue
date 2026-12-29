@@ -24,7 +24,7 @@ import {
   Minus,
   Trash2,
 } from "lucide-vue-next";
-import { useShop, groups, products } from "./shop";
+import {defineAsyncComponent} from "vue"; const Manager=defineAsyncComponent(()=>import("./Manager.vue"));import {warning} from "./ledger";import { useShop, groups, products as all } from "./shop";
 import Product from "./Product.vue";
 import Services from "./Services.vue";
 const s = useShop(),
@@ -37,11 +37,11 @@ watch(
   { immediate: true },
 );
 const page = computed(() => route.params.page || "home");
-const current = computed(() =>
-  products.find((p) => p.id === Number(route.params.id)),
+const products=computed(()=>all.filter(p=>p.active&&p.online));const current = computed(() =>
+  products.value.find((p) => p.id === Number(route.params.id)),
 );
 const icons = [Pill, Bandage, Activity, Droplets, Sparkles, Box];
-const brands = [...new Set(products.map((p) => p.brand))];
+const brands=computed(()=>[...new Set(products.value.map(p=>p.brand))])
 const q = ref(""),
   focused = ref(false),
   sort = ref(""),
@@ -70,8 +70,8 @@ watch(
   (v) => (v ? dialog.value.showModal() : dialog.value.close()),
 );
 const matches = computed(() =>
-  products.filter((p) =>
-    [p.name, p.bn, p.brand, p.type, ...groups[p.group]]
+  products.value.filter((p) =>
+    [p.name, p.bn,p.sku,p.generic,p.barcode, p.brand, p.type, ...groups[p.group]]
       .join(" ")
       .toLowerCase()
       .includes(q.value.trim().toLowerCase()),
@@ -79,7 +79,7 @@ const matches = computed(() =>
 );
 const list = computed(() => {
   if (page.value === "wishlist")
-    return products.filter((p) => s.wishes.includes(p.id));
+    return products.value.filter((p) => s.wishes.includes(p.id));
   const items = matches.value.filter(
     (p) =>
       (group.value === "" || p.group == group.value) &&
@@ -104,6 +104,7 @@ function reset() {
 }
 </script>
 <template>
+<div v-if="warning">{{warning}}</div><Manager v-if="page==='admin'" :key="route.params.id" /><template v-else>
   <div class="strip">
     <div class="wrap row">
       <span
@@ -326,7 +327,7 @@ function reset() {
         }}</RouterLink
         ><RouterLink to="/account">{{ t("Account", "অ্যাকাউন্ট") }}</RouterLink
         ><RouterLink to="/admin">{{
-          t("Demo admin", "ডেমো অ্যাডমিন")
+          t("Pharmacy manager", "ডেমো অ্যাডমিন")
         }}</RouterLink>
       </div>
       <p>
@@ -382,5 +383,5 @@ function reset() {
       <p v-else>{{ t("Your cart is empty", "কার্ট খালি") }}</p>
     </div>
   </dialog>
-  <div role="status" v-if="s.message" class="toast">{{ s.message }}</div>
+</template>  <div role="status" v-if="s.message" class="toast">{{ s.message }}</div>
 </template>

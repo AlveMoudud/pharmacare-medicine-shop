@@ -2,7 +2,7 @@
 import { ref, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import { useShop, products } from "./shop";
-defineProps({ page: String });
+import {sell,advance,stages as steps,closed,db} from "./ledger";defineProps({ page: String });
 const s = useShop(),
   t = s.t,
   router = useRouter(),
@@ -10,24 +10,7 @@ const s = useShop(),
   fileInput = ref(),
   preview = ref(""),
   zone = ref(60);
-const stages = [
-  ["Placed", "গৃহীত"],
-  ["Packed", "প্যাক করা হয়েছে"],
-  ["Out for delivery", "পথে আছে"],
-  ["Delivered", "পৌঁছেছে"],
-];
-function place() {
-  if (!s.count) return;
-  s.orders.unshift({
-    id: Date.now(),
-    stage: 0,
-    total: s.total + zone.value,
-    items: s.lines.map((p) => ({ id: p.id, n: s.cart[p.id] })),
-  });
-  s.cart = {};
-  router.push("/tracking");
-}
-function release() {
+function place(){try{sell(s.cart,{fee:zone.value});s.cart={};router.push('/tracking')}catch(e){s.notify(e.message)}}function release() {
   if (preview.value) URL.revokeObjectURL(preview.value);
   preview.value = "";
 }
@@ -177,11 +160,11 @@ function select(e) {
           <b>#{{ order.id }}</b> ৳{{ order.total }}
         </div>
         <p v-for="item in order.items" :key="item.id">
-          {{ s.name(products[item.id - 1]) }} × {{ item.n }}
+          {{ item.name }} × {{ item.n }}
         </p>
-        <progress :value="order.stage + 1" max="4"></progress>
+        <progress :value="order.stage + 1" max="6"></progress>
         <div class="row">
-          {{ t(...stages[order.stage])
+          {{ order.cancelled?"Cancelled":steps[order.stage]
           }}<button
             class="outline"
             v-if="page === 'admin' && order.stage < 3"
@@ -227,7 +210,7 @@ function select(e) {
           @click="
             s.cart = {};
             s.wishes = [];
-            s.orders = [];
+            s.orders.filter(closed).forEach(o=>o.hidden=true);
             s.notify(t('Cleared', 'মুছে ফেলা হয়েছে'));
           "
         >

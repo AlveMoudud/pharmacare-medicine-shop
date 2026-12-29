@@ -8,7 +8,7 @@ const s = useShop(),
 <template>
   <article :class="{ detail }">
     <RouterLink :to="'/product/' + p.id" :aria-label="s.name(p)" class="photo"
-      ><div
+      ><span v-if="p.id>16" class="p-12 text-teal-700">{{p.type}}</span><div v-else
         :style="{
           backgroundPosition:
             (((p.id - 1) % 4) * 100) / 3 +
@@ -40,7 +40,7 @@ const s = useShop(),
           )
         }}
       </p>
-      <small class="green">● {{ t("In stock", "মজুত আছে") }}</small>
+      <small v-if="p.rx">Rx · {{t("Demo approval required","অনুমোদন প্রয়োজন")}}</small><small v-if="!p.stock">{{t("Sold out","মজুত নেই")}}</small><small v-else class="green">● {{ t("In stock", "মজুত আছে") }}</small>
       <div class="row mt-3">
         <b
           >৳{{ p.price }} <small>/ {{ t("unit", "একক") }}</small></b
@@ -57,7 +57,7 @@ const s = useShop(),
             <Plus />
           </button>
         </div>
-        <button v-else class="add" @click="s.change(p, 1)">
+        <button v-else :disabled="!p.stock" class="add" @click="s.change(p, 1)">
           <Plus />{{ t("Add", "যোগ") }}
         </button>
       </div>
