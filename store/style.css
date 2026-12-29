@@ -539,3 +539,69 @@ mark {
     width: 100%;
   }
 }
+.dock {
+  display: none;
+}
+.journey {
+  display: flex;
+  margin: 25px 0;
+  gap: 4px;
+}
+.journey span {
+  flex: 1;
+  font-size: 12px;
+  border-top: 5px solid #e8eded;
+  color: #657977;
+  padding-top: 10px;
+}
+.journey .done {
+  border-color: #009c80;
+  color: #006554;
+}
+.active {
+  order: initial;
+}
+nav button:last-child {
+  order: -1;
+}
+button:focus-visible,
+select:focus-visible,
+label:focus-within {
+  outline: 3px solid #29b995;
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  header .secondary {
+    display: none;
+  }
+  .dock {
+    position: fixed;
+    z-index: 4;
+    bottom: 0;
+    width: 100%;
+    display: flex;
+    justify-content: space-around;
+    background: white;
+    box-shadow: 0 -4px 18px #08352a0d;
+    border-top: 1px solid #e3edec;
+    padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+  }
+  .dock button {
+    flex-direction: column;
+    gap: 5px;
+    font-size: 11px;
+  }
+  .dock button[aria-current] {
+    color: #007969;
+  }
+  .dock svg {
+    width: 21px;
+    height: 21px;
+  }
+  footer.wrap {
+    padding-bottom: 115px;
+  }
+  .journey span {
+    font-size: 10px;
+  }
+}

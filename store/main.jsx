@@ -19,6 +19,7 @@ import {
   Minus,
   X,
   Truck,
+  House,
 } from "lucide-react";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/noto-sans-bengali";
@@ -42,7 +43,7 @@ function App() {
     [sort, by] = state(""),
     [selected, pick] = state(null);
   const t = (a, b) => (bn ? b : a),
-    name = (p) => t(p.name, p.bn),
+    name = (p) => t(p.name, p.bn || p.name),
     cash = (n) => (bn ? "৳" + n.toLocaleString("bn-BD") : currency(n));
   const cats = bn
     ? [
@@ -94,6 +95,14 @@ function App() {
       wait(false);
     }
   }
+  useEffect(() => {
+    if (view !== "track" || !order || order.status === "Delivered") return;
+    const timer = setInterval(() => {
+      if (!document.hidden && !busy)
+        run(async () => track(await api("orders/" + order._id)));
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [view, order, busy]);
   async function load() {
     set((await api("products")).items);
   }
@@ -105,11 +114,29 @@ function App() {
     localStorage.favs = JSON.stringify(saved);
     localStorage.lang = document.documentElement.lang = bn ? "bn" : "en";
   }, [cart, saved, bn]);
+  useEffect(() => {
+    if (view !== "admin" || !orders) return;
+    const timer = setInterval(() => {
+      if (!document.hidden && !busy) run(refresh);
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [view, orders, busy]);
   function open(v) {
+    if (v !== "admin") {
+      token("");
+      list(null);
+    }
     go(v);
     warn("");
     pick(null);
     window.scrollTo(0, 0);
+  }
+  function latest() {
+    run(async () => {
+      open("track");
+      track(null);
+      if (localStorage.last) track(await api("orders/" + localStorage.last));
+    });
   }
   function browse(i) {
     filter(i);
@@ -142,13 +169,13 @@ function App() {
       <small>{t("Prescription required", "প্রেসক্রিপশন প্রয়োজন")}</small>
     ) : cart[p.id] ? (
       <span className="qty">
-        <button aria-label="Decrease" onClick={() => add(p, -1)}>
+        <button aria-label={t("Decrease", "কমান")} onClick={() => add(p, -1)}>
           <Minus />
         </button>
         {cart[p.id]}
         <button
           disabled={cart[p.id] >= Math.min(99, p.stock)}
-          aria-label="Increase"
+          aria-label={t("Increase", "বাড়ান")}
           onClick={() => add(p, 1)}
         >
           <Plus />
@@ -183,7 +210,7 @@ function App() {
           <article key={p.id}>
             <button
               className="fav"
-              aria-label="Save"
+              aria-label={t("Save", "সংরক্ষণ")}
               aria-pressed={saved.includes(p.id)}
               onClick={() =>
                 save(
@@ -268,20 +295,18 @@ function App() {
               }}
             />
           </label>
-          <button aria-label="Saved" onClick={() => open("saved")}>
+          <button
+            className="secondary"
+            aria-label={t("Saved", "পছন্দ")}
+            onClick={() => open("saved")}
+          >
             <Heart />
             {saved.length || ""}
           </button>
           <button
-            aria-label="Track order"
-            onClick={() =>
-              run(async () => {
-                open("track");
-                track(null);
-                if (localStorage.last)
-                  track(await api("orders/" + localStorage.last));
-              })
-            }
+            className="secondary"
+            aria-label={t("Track order", "অর্ডার দেখুন")}
+            onClick={latest}
           >
             <Package />
           </button>
@@ -405,7 +430,24 @@ function App() {
                   disabled={busy}
                   onClick={() =>
                     run(async () => {
-                      const o = await api("orders", "POST", { cart, zone });
+                      const signature = JSON.stringify({ cart, zone });
+                      const pending = JSON.parse(
+                        sessionStorage.pending || "null",
+                      );
+                      const requestId =
+                        pending?.signature === signature
+                          ? pending.id
+                          : crypto.randomUUID();
+                      sessionStorage.pending = JSON.stringify({
+                        signature,
+                        id: requestId,
+                      });
+                      const o = await api("orders", "POST", {
+                        cart,
+                        zone,
+                        requestId,
+                      });
+                      sessionStorage.removeItem("pending");
                       localStorage.last = o._id;
                       track(o);
                       update({});
@@ -434,6 +476,20 @@ function App() {
                   #{order._id.slice(0, 8)} · {stages[order.status]} ·{" "}
                   {cash(order.total)}
                 </p>
+                <div className="journey">
+                  {Object.entries(stages).map(([status, title], i) => (
+                    <span
+                      key={status}
+                      className={
+                        i <= Object.keys(stages).indexOf(order.status)
+                          ? "done"
+                          : ""
+                      }
+                    >
+                      {title}
+                    </span>
+                  ))}
+                </div>
                 {order.lines.map((i) => (
                   <p key={i.id}>
                     {name(products.find((p) => p.id === i.id) || i)} × {i.n}
@@ -474,7 +530,7 @@ function App() {
       </main>
       <dialog>
         <button
-          aria-label="Close"
+          aria-label={t("Close", "বন্ধ করুন")}
           onClick={() => document.querySelector("dialog").close()}
         >
           <X />
@@ -494,6 +550,33 @@ function App() {
           </>
         )}
       </dialog>
+      <div className="dock">
+        {[
+          [
+            House,
+            "home",
+            t("Home", "হোম"),
+            () => {
+              search("");
+              filter(6);
+              open("home");
+            },
+          ],
+          [Grid2X2, "shop", t("Shop", "দোকান"), () => browse(6)],
+          [Heart, "saved", t("Saved", "পছন্দ"), () => open("saved")],
+          [Package, "track", t("Orders", "অর্ডার"), latest],
+          [ShoppingBag, "cart", t("Cart", "কার্ট"), () => open("cart")],
+        ].map(([Icon, id, label, click]) => (
+          <button
+            key={id}
+            aria-current={view === id ? "page" : undefined}
+            onClick={click}
+          >
+            <Icon />
+            {label}
+          </button>
+        ))}
+      </div>
       <footer className="wrap">
         © PharmaCare ·{" "}
         {t(

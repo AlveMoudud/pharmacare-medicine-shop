@@ -36,9 +36,17 @@ app.get("/api/products", async (req, res) =>
   res.json({ items: await catalog(), demo: !db }),
 );
 app.post("/api/orders", async (req, res) => {
-  const { cart, zone } = req.body || {};
+  const { cart, zone, requestId } = req.body || {};
   if (!cart || !["Dhaka", "Outside Dhaka"].includes(zone))
     fail(400, "Invalid checkout");
+  if (
+    requestId !== undefined &&
+    (typeof requestId !== "string" ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(
+        requestId,
+      ))
+  )
+    fail(400, "Invalid checkout reference");
   const products = await catalog();
   const lines = Object.entries(cart).map(([id, n]) => {
     const p = products.find((x) => String(x.id) === id);
@@ -49,7 +57,7 @@ app.post("/api/orders", async (req, res) => {
   if (!lines.length) fail(400, "Empty cart");
   const fee = zone === "Dhaka" ? 60 : 120;
   const order = {
-    _id: randomUUID(),
+    _id: requestId || randomUUID(),
     at: new Date(),
     lines,
     zone,
@@ -57,27 +65,54 @@ app.post("/api/orders", async (req, res) => {
     total: lines.reduce((sum, i) => sum + i.price * i.n, fee),
     status: "Placed",
   };
-  if (db)
-    await client.withSession((session) =>
-      session.withTransaction(async () => {
-        for (const i of lines) {
-          const r = await db
-            .collection("products")
-            .updateOne(
-              { _id: i.id, rx: false, price: i.price, stock: { $gte: i.n } },
-              { $inc: { stock: -i.n } },
-              { session },
-            );
-          if (!r.modifiedCount) fail(409, "Stock changed");
-        }
-        await db.collection("orders").insertOne(order, { session });
-      }),
-    );
-  else {
-    for (const i of lines)
-      if (items[i.id - 1].stock < i.n) fail(409, "Stock changed");
-    for (const i of lines) items[i.id - 1].stock -= i.n;
-    orders.unshift(order);
+  const retry = (existing) => {
+    if (
+      existing.zone !== zone ||
+      JSON.stringify(existing.lines) !== JSON.stringify(lines)
+    )
+      fail(409, "Checkout reference already in use");
+    return res.json(existing);
+  };
+  try {
+    if (db)
+      await client.withSession((session) =>
+        session.withTransaction(async () => {
+          if (
+            requestId &&
+            (await db
+              .collection("orders")
+              .findOne({ _id: requestId }, { session }))
+          )
+            fail(409, "Already submitted");
+          for (const i of lines) {
+            const r = await db
+              .collection("products")
+              .updateOne(
+                { _id: i.id, rx: false, price: i.price, stock: { $gte: i.n } },
+                { $inc: { stock: -i.n } },
+                { session },
+              );
+            if (!r.modifiedCount) fail(409, "Stock changed");
+          }
+          await db.collection("orders").insertOne(order, { session });
+        }),
+      );
+    else {
+      const existing = orders.find((o) => o._id === requestId);
+      if (existing) return retry(existing);
+      for (const i of lines)
+        if (items[i.id - 1].stock < i.n) fail(409, "Stock changed");
+      for (const i of lines) items[i.id - 1].stock -= i.n;
+      orders.unshift(order);
+    }
+  } catch (e) {
+    if (db && requestId) {
+      const existing = await db
+        .collection("orders")
+        .findOne({ _id: requestId });
+      if (existing) return retry(existing);
+    }
+    throw e;
   }
   res.status(201).json(order);
 });

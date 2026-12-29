@@ -37,6 +37,33 @@ try {
   const { items } = await (await api("products")).json();
   assert.equal(items[8].stock, 0);
   assert.equal(items[0].stock, 200);
+  const requestId = crypto.randomUUID();
+  const attempt = (n) =>
+    api("orders", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ cart: { 1: n }, zone: "Dhaka", requestId }),
+    });
+  assert.equal((await attempt(2)).status, 201);
+  assert.equal((await attempt(2)).status, 200);
+  assert.equal((await attempt(3)).status, 409);
+  assert.equal((await (await api("products")).json()).items[0].stock, 198);
+  const advance = (status) =>
+    api("admin/" + requestId, {
+      method: "PATCH",
+      headers: {
+        authorization: "Bearer test",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ status }),
+    });
+  assert.equal((await advance("Packed")).status, 409);
+  for (const status of ["Placed", "Packed", "Dispatched"])
+    assert.equal((await advance(status)).status, 200);
+  assert.equal(
+    (await (await api("orders/" + requestId)).json()).status,
+    "Delivered",
+  );
   console.log(
     "Checkout, pricing, admin denial and stock tests passed",
     mongo ? "MongoDB" : "memory",
