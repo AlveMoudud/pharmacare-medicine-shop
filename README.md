@@ -23,6 +23,20 @@ Use Node 24. Run `npm ci`, `npm test`, `npm run build`, then `npm run preview`. 
 
 - All visitor data is local to that browser origin. Use one tab at a time. A storage change can reload another tab. There are no synchronized branches, transactional locking across clients, backups or guaranteed durability. Browser storage limits apply. Clear site data to reset this demo, including the ledger. Old storefront-only orders do not populate this new stock ledger.
 - Import CSV or XLSX with headers sku, name, brand, type, price, unit. Use a new unique SKU for each row. Imported rows are archived with prescription flags pending manual review.
-- The store includes English and Bangla labels. Manager and some demo controls use English. The role selector and sample profile do not authenticate or protect anything. Delivery, newsletter and payment choices do not send external requests.
+- Choose বাংলা or English in either interface. Language and color preferences persist. Original identifiers, coupon codes and user-entered data stay as supplied. Browser-native file pickers and print dialogs use device settings. The role selector and sample profile do not authenticate or protect anything. Delivery, newsletter and payment choices do not send external requests.
 - Before production, integrate secure identity and authorization, a transactional database, licensed prescription handling and retention controls, verified products, payment and refund providers, messaging, accounting and applicable taxes. Validate accessibility, load, recovery, privacy and local regulatory requirements independently.
 
+
+## Extended walkthrough
+
+- **Overview** shows sales, open orders, customers and stock health. Select 7, 14 or 30 days. The optional sample curve is illustrative, only on by default when the ledger is empty. Clear Sample chart for actual local data. Monthly sales and stock counts always reflect the local ledger. The stock ring opens filtered inventory.
+- **Settings** lets an owner preview role access, change the coupon, cap discounts, set delivery fees, add a bilingual announcement and enable cashier discounts. Employee profiles do not enforce access. The pharmacist role alone simulates review. The sample tax rate starts at zero and applies to the discounted item subtotal before delivery. This is not tax advice.
+- **Employees → Monthly payroll** posts a monthly expense once per active employee. **Accounts → Payment reconciliation** matches sales and refunds separately. Reports include tax, customer growth, supplier performance, stock value and a simple 14-day estimate using the previous 30 days of sales.
+- **Account** includes fictional sign-up, sample email/mobile codes, change/reset password previews, membership and deletion requests. Password fields are temporary and never authenticate. Do not enter real passwords. Profile removal clears preferences and support conversations and retains transactions. No remote account exists.
+- **Help → Customer support** and **Manager → Support** share a local conversation. Notification previews are visible on Tracking. Repeat-order reminders never purchase automatically. No messages are sent externally.
+- **Offline demo** requires a first visit online and successful service worker installation. The production app caches static assets only. After installation, try reloading the register offline. Storage can be evicted. There is no offline synchronization, automatic cloud backup or native application. Test the offline build via npm run preview or HTTPS.
+- Inventory locations can hold and transfer quantities. Main supplies the shared store and register. Independent branches, currency settlement and synchronized multi-device sales require further integration. Inventory uses earliest-expiring eligible stock automatically. This demo supports full-sale refunds. Returned units and manually quarantined lots are excluded from sale.
+
+## বাংলা নির্দেশিকা
+
+দোকান বা প্রশাসনিক প্যানেলের উপরে **বাংলা** বেছে নিন। **মজুত** থেকে পণ্য খুঁজুন। **ব্যাচ খাতা** থেকে নতুন চালান গ্রহণ, স্থানান্তর বা ক্ষতিগ্রস্ত পণ্য পৃথক করতে পারেন। **বিক্রয় কাউন্টার** থেকে নগদ বিক্রয় করে রসিদ প্রিন্ট করুন। **সেটিংস** থেকে কর, ছাড়, ডেলিভারি ও ভূমিকার অনুমতি বদলান। শুধু কাল্পনিক তথ্য ব্যবহার করুন। তথ্য এই ব্রাউজারেই থাকে।

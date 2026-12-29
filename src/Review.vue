@@ -1,5 +1,5 @@
-﻿<script setup>
-import {ask,confirmAction,bengali,local} from './locale'
+<script setup>
+import { ask } from "./locale";
 import { db, role, scriptPreview, find, audit } from "./ledger";
 function review(r, state) {
   if (role.value !== "Pharmacist" || r.state !== "Pending") return;
@@ -18,7 +18,13 @@ function review(r, state) {
 <template>
   <div class="tile">
     <h3>{{ $l("Sample document review") }}</h3>
-    <p> {{ $l("Choose Pharmacist in the role preview to simulate review. Images and PDFs live in memory until reviewed or refreshed. No real authorization is issued.") }} </p>
+    <p>
+      {{
+        $l(
+          "Choose Pharmacist in the role preview to simulate review. Images and PDFs live in memory until reviewed or refreshed. No real authorization is issued.",
+        )
+      }}
+    </p>
   </div>
   <section class="tile" v-for="r in db.scripts" :key="r.id">
     <div class="row">
@@ -40,12 +46,19 @@ function review(r, state) {
           v-if="scriptPreview.has(r.id)"
           class="primary"
           @click="review(r, 'Approved')"
-        > {{ $l("Approve sample") }}</button
-        ><button @click="review(r, 'Correction requested')"> {{ $l("Request correction") }}</button
+        >
+          {{ $l("Approve sample") }}</button><button
+          @click="review(r, 'Correction requested')"
+        >
+          {{ $l("Request correction") }}</button
         ><button @click="review(r, 'Rejected')">{{ $l("Reject") }}</button>
       </div></template
     >
   </section>
-  <p v-if="!db.scripts.length"> {{ $l("No requests.") }} <RouterLink to="/prescription">{{ $l("Try a sample submission →") }}</RouterLink>
+  <p v-if="!db.scripts.length">
+    {{ $l("No requests.") }}
+    <RouterLink to="/prescription">{{
+      $l("Try a sample submission →")
+    }}</RouterLink>
   </p>
 </template>

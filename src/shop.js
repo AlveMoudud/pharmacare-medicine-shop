@@ -1,5 +1,5 @@
-import {bengali} from './locale';
-﻿import { defineStore } from "pinia";
+import { bengali } from "./locale";
+import { defineStore } from "pinia";
 import { ref, computed, watch } from "vue";
 import { db, products } from "./ledger";
 export { products } from "./ledger";

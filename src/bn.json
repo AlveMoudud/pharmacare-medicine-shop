@@ -1,4 +1,4 @@
-﻿{
+{
   "Pharma": "ফার্মা",
   "Care": "কেয়ার",
   "Clear history": "ইতিহাস মুছুন",
@@ -441,5 +441,10 @@
   "Cashier discounts": "ক্যাশিয়ারের ছাড়ের অনুমতি",
   "Reorder forecast": "পুনঃক্রয়ের পূর্বাভাস",
   "forecast": "আগামী চাহিদা",
-  "Based on 30 days of sales. Forecast covers 14 days plus the reorder threshold for replenishment.": "গত ৩০ দিনের বিক্রয় থেকে ১৪ দিনের চাহিদা হিসাব করা হয়েছে। পুনঃক্রয়ের জন্য ন্যূনতম মজুত যোগ করা হয়েছে।"
+  "Based on 30 days of sales. Forecast covers 14 days plus the reorder threshold for replenishment.": "গত ৩০ দিনের বিক্রয় থেকে ১৪ দিনের চাহিদা হিসাব করা হয়েছে। পুনঃক্রয়ের জন্য ন্যূনতম মজুত যোগ করা হয়েছে।",
+  "Sample removed": "নমুনা সরানো হয়েছে",
+  "payment": "পেমেন্ট",
+  "team": "কর্মী",
+  "scripts": "প্রেসক্রিপশন",
+  "Amount": "পরিমাণ"
 }

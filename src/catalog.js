@@ -1,4 +1,4 @@
-﻿import { reactive, watch } from "vue";
+import { reactive, watch } from "vue";
 import medicines from "./products.json";
 export const groups = reactive(
   JSON.parse(localStorage.getItem("pc-groups") || "null") || [
@@ -24,9 +24,9 @@ const extras = [
   ["Weekly pill box", "সাপ্তাহিক ওষুধের বাক্স", 5, 185, "Organizer"],
 ];
 const names = [
-  "নাপা ৫০০",
+  "নাপা ৫০০ মি.গ্রা.",
   "নাপা এক্সট্রা",
-  "সেকলো ২০",
+  "সেকলো ২০ মি.গ্রা. ক্যাপসুল",
   "হিস্টাসিন সিরাপ",
   "ওআরএস স্যালাইন",
   "ফানজিডাল",

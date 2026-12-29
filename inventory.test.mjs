@@ -62,7 +62,31 @@ try {
   assert.equal(find(1).stock, 200);
   transfer(db.batches.at(-1), "Main", 2);
   assert.equal(find(1).stock, 202);
-  console.log("Inventory scenarios passed");
+
+  assert.equal(next.timeline.length, 6);
+  assert.equal(o.timeline.at(-1).cancel, true);
+  db.settings.tax = 10;
+  const ticket = sell({ 1: 10 }, { discount: 2, fee: 60 });
+  assert.equal(ticket.tax, 1.8);
+  assert.equal(ticket.total, 79.8);
+  assert.throws(() => sell({ 1: 10 }, { discount: 4 }));
+  const { allowed } = await vite.ssrLoadModule("/src/operations.js");
+  const { role, bengali, money } = await vite.ssrLoadModule("/src/ledger.js");
+  role.value = "Cashier";
+  assert.equal(allowed("reports"), false);
+  db.permissions.Cashier = ["inventory"];
+  assert.equal(allowed("inventory"), true);
+  assert.equal(allowed("pos"), false);
+  globalThis.document = { documentElement: {} };
+  const { local, asciiDigits } = await vite.ssrLoadModule("/src/locale.js");
+  bengali.value = true;
+  assert.equal(asciiDigits("১২৩৪৫৬৭৮৯০"), "1234567890");
+  assert.equal(local("Stock adjustment"), "মজুত সমন্বয়");
+  assert.equal(local("B-2101"), "B-2101");
+  assert.equal(local(100), "১০০");
+  assert.equal(money(98), "৳৯৮");
+  assert.equal(local("Napa 500mg"), find(1).bn);
+  console.log("Inventory, finance, language and role scenarios passed");
 } finally {
   await vite.close();
 }

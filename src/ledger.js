@@ -1,7 +1,11 @@
-﻿import { reactive, watch, ref } from "vue";
+import { reactive, watch, ref } from "vue";
 import { seed } from "./catalog";
-export const bengali=ref(localStorage.getItem("pc-bn")==="true");export const money = (n) =>
-  "৳" + Number(n).toLocaleString(bengali.value?"bn-BD":"en-US", { maximumFractionDigits: 2 });
+export const bengali = ref(localStorage.getItem("pc-bn") === "true");
+export const money = (n) =>
+  "৳" +
+  Number(n).toLocaleString(bengali.value ? "bn-BD" : "en-US", {
+    maximumFractionDigits: 2,
+  });
 export function date(offset = 0) {
   return new Date(Date.now() + 21600000 + offset * 86400000)
     .toISOString()
@@ -56,12 +60,12 @@ db.profile ??= {
   alerts: true,
   newsletter: false,
 };
-db.settings.tax??=0
-db.settings.member??=0
-db.profile.city??=true
-db.tickets??=[]
-db.permissions??={}
-db.reminders??=[]
+db.settings.tax ??= 0;
+db.settings.member ??= 0;
+db.profile.city ??= true;
+db.tickets ??= [];
+db.permissions ??= {};
+db.reminders ??= [];
 db.brands ??= [...new Set(db.catalog.map((p) => p.brand))];
 db.units ??= [...new Set(db.catalog.map((p) => p.unit))];
 db.searches ??= [];
@@ -108,6 +112,8 @@ export function link(p) {
   });
 }
 products.forEach(link);
+for (const p of products.slice(0, 3))
+  if (["নাপা ৫০০", "সেকলো ২০"].includes(p.bn)) p.bn = seed[p.id - 1].bn;
 export const find = (id) => products.find((p) => p.id === id);
 export const search = (p, q) =>
   [p.name, p.bn, p.brand, p.generic, p.sku, p.barcode, p.rack, p.type]
@@ -150,7 +156,8 @@ export function transfer(b, target, n) {
   });
   audit("Stock transfer", b.id + " × " + n + " → " + target);
 }
-export const taxOn=base=>round(Math.max(0,base)*db.settings.tax/100)
+export const taxOn = (base) =>
+  round((Math.max(0, base) * db.settings.tax) / 100);
 export function sell(
   cart,
   {
@@ -212,7 +219,8 @@ export function sell(
       discount <= round((gross * db.settings.limit) / 100),
     "Check cart and discount limit",
   );
-  const tax=taxOn(gross-discount);const total = round(gross - discount + fee+tax);
+  const tax = taxOn(gross - discount);
+  const total = round(gross - discount + fee + tax);
   if (tender != null) check(Number(tender) >= total, "Insufficient cash");
   check(
     typeof discount === "number" &&
@@ -234,7 +242,8 @@ export function sell(
     discount,
     fee,
     total,
-    tax,cost: round(cost),
+    tax,
+    cost: round(cost),
     stage: pos ? 5 : 0,
     paid: pos,
     actor: pos ? role.value : "Customer",
@@ -247,7 +256,8 @@ export function sell(
     else b.held += a.n;
   }
   for (const approval of approvals) approval.used = order.id;
-  order.timeline=[{stage:order.stage,at:Date.now()}];db.orders.unshift(order);
+  order.timeline = [{ stage: order.stage, at: Date.now() }];
+  db.orders.unshift(order);
   audit(
     pos ? "POS sale" : "Stock reserved",
     "#" + order.id + " · " + alloc.map((a) => a.batch + " × " + a.n).join(", "),
@@ -280,7 +290,8 @@ export function advance(o, cancel = false) {
     o.paid = true;
     o.completed = date();
   }
-  ;(o.timeline??=[]).push({stage:o.stage,cancel,at:Date.now()});audit(
+  (o.timeline ??= []).push({ stage: o.stage, cancel, at: Date.now() });
+  audit(
     cancel ? "Cancelled" : stages[o.stage],
     "#" + o.id,
     globalThis.location?.hash.includes("/admin") ? role.value : "Customer",

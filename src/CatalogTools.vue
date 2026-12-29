@@ -1,4 +1,4 @@
-﻿<script setup>
+<script setup>
 import { ref, computed } from "vue";
 import { db, products, check, audit } from "./ledger";
 import { groups } from "./catalog";
@@ -68,14 +68,22 @@ function save() {
   </div>
   <form class="tile fields" @submit.prevent="run(save)">
     <h3>{{ $l(index < 0 ? "Add" : "Rename") }} · {{ $l(kind) }}</h3>
-    <label>{{ $l("Name") }}<input v-model.trim="text" required maxlength="50" /></label
+    <label
+      >{{ $l("Name")
+      }}<input v-model.trim="text" required maxlength="50" /></label
     ><label v-if="kind === 'Categories'"
       >{{ $l("Bangla") }}<input v-model.trim="bn" /></label
     ><button class="primary">{{ $l("Save") }}</button
     ><button type="button" @click="reset">{{ $l("Clear") }}</button>
   </form>
   <div class="tile">
-    <p v-if="kind === 'Locations'"> {{ $l("Only Main supplies the storefront and register. Use the batch register to transfer quantities.") }} </p>
+    <p v-if="kind === 'Locations'">
+      {{
+        $l(
+          "Only Main supplies the storefront and register. Use the batch register to transfer quantities.",
+        )
+      }}
+    </p>
     <div class="row line" v-for="(v, i) in data">
       <div>
         {{ $l(name(v)) }} <small v-if="Array.isArray(v)">{{ $l(v[1]) }}</small>
@@ -87,7 +95,9 @@ function save() {
           text = name(v);
           bn = Array.isArray(v) ? v[1] : '';
         "
-      > {{ $l("Rename") }} </button>
+      >
+        {{ $l("Rename") }}
+      </button>
     </div>
   </div>
 </template>

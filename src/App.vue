@@ -1,4 +1,4 @@
-﻿<script setup>
+<script setup>
 import { ref, computed, watch, onMounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import {
@@ -28,7 +28,9 @@ import { defineAsyncComponent } from "vue";
 const Manager = defineAsyncComponent(() => import("./Manager.vue"));
 import { warning, db } from "./ledger";
 import { useShop, groups, products as all } from "./shop";
-import {local as $lSafe} from "./locale";import Theme from "./Theme.vue";import Product from "./Product.vue";
+import { local as $lSafe, asciiDigits } from "./locale";
+import Theme from "./Theme.vue";
+import Product from "./Product.vue";
 import Services from "./Services.vue";
 const s = useShop(),
   t = s.t,
@@ -39,15 +41,16 @@ watch(
   (b) => (document.documentElement.lang = b ? "bn" : "en"),
   { immediate: true },
 );
-const offline=ref(!navigator.onLine)
-window.addEventListener('online',()=>offline.value=false)
-window.addEventListener('offline',()=>offline.value=true)
+const offline = ref(!navigator.onLine);
+window.addEventListener("online", () => (offline.value = false));
+window.addEventListener("offline", () => (offline.value = true));
 const page = computed(() => route.params.page || "home");
 const products = computed(() => all.filter((p) => p.active && p.online));
 const current = computed(() =>
   products.value.find((p) => p.id === Number(route.params.id)),
 );
-const discounted=ref(false);const minPrice = ref(""),
+const discounted = ref(false);
+const minPrice = ref(""),
   maxPrice = ref(""),
   stockOnly = ref(false),
   rxOnly = ref(false);
@@ -93,7 +96,7 @@ watch(
     group.value = route.query.category ?? "";
     brand.value = route.query.brand || "";
     form.value = sort.value = minPrice.value = maxPrice.value = "";
-    discounted.value=stockOnly.value = rxOnly.value = false;
+    discounted.value = stockOnly.value = rxOnly.value = false;
   },
   { immediate: true },
 );
@@ -105,17 +108,23 @@ const matches = computed(() =>
   products.value.filter((p) =>
     [
       p.name,
+      asciiDigits(p.bn),
+      asciiDigits(p.sku),
       p.bn,
       p.sku,
       p.generic,
       p.barcode,
       p.brand,
       p.type,
-      ...groups[p.group],p.variant,p.strength,$lSafe(p.generic),$lSafe(p.brand),
+      ...groups[p.group],
+      p.variant,
+      p.strength,
+      $lSafe(p.generic),
+      $lSafe(p.brand),
     ]
       .join(" ")
       .toLowerCase()
-      .includes(q.value.trim().toLowerCase()),
+      .includes(asciiDigits(q.value.trim()).toLowerCase()),
   ),
 );
 const list = computed(() => {
@@ -129,7 +138,8 @@ const list = computed(() => {
       (!minPrice.value || p.price >= minPrice.value) &&
       (maxPrice.value === "" || p.price <= maxPrice.value) &&
       (!stockOnly.value || p.stock > 0) &&
-      (!rxOnly.value || p.rx)&&(!discounted.value||p.mrp>p.price),
+      (!rxOnly.value || p.rx) &&
+      (!discounted.value || p.mrp > p.price),
   );
   return sort.value
     ? items.sort((a, b) =>
@@ -161,12 +171,24 @@ function reset() {
     minPrice.value =
     maxPrice.value =
       "";
-  discounted.value=stockOnly.value = rxOnly.value = false;
+  discounted.value = stockOnly.value = rxOnly.value = false;
   router.push("/shop");
 }
 </script>
 <template>
-  <div class="bg-amber-100 text-amber-950 text-center p-2" v-if="offline" role="status">{{t("Offline · Changes stay in this browser","অফলাইন · পরিবর্তন এই ব্রাউজারে থাকবে")}}</div><div v-if="warning">{{ $l(warning) }}</div>
+  <div
+    class="bg-amber-100 text-amber-950 text-center p-2"
+    v-if="offline"
+    role="status"
+  >
+    {{
+      t(
+        "Offline · Changes stay in this browser",
+        "অফলাইন · পরিবর্তন এই ব্রাউজারে থাকবে",
+      )
+    }}
+  </div>
+  <div v-if="warning">{{ $l(warning) }}</div>
   <Manager v-if="page === 'admin'" :key="route.params.id" /><template v-else>
     <div class="strip">
       <div class="wrap row">
@@ -175,11 +197,14 @@ function reset() {
             t("Demo storefront · No real orders", "নমুনা দোকান · বাস্তব অর্ডার নয়")
           }}</span
         >
-        <div class="flex gap-3"><Theme/>
+        <div class="flex gap-3">
+          <Theme />
           <RouterLink class="desktop" to="/admin">{{
             t("Pharmacy manager", "ম্যানেজার")
           }}</RouterLink><RouterLink class="desktop" to="/tracking"
-            ><span v-if="db.profile.alerts && s.orders.length">{{ $l(s.orders.length) }}</span
+            ><span v-if="db.profile.alerts && s.orders.length">{{
+              $l(s.orders.length)
+            }}</span
             >{{ t("Track order", "অর্ডার দেখুন") }}</RouterLink
           ><button @click="s.bn = !s.bn">
             <Globe />{{ $l(s.bn ? "English" : "বাংলা") }}
@@ -189,7 +214,9 @@ function reset() {
     </div>
     <header>
       <div class="wrap row">
-        <RouterLink class="logo" to="/"><i>+</i>{{ $l("Pharma") }}<em>{{ $l("Care") }}</em></RouterLink>
+        <RouterLink class="logo" to="/"
+          ><i>+</i>{{ $l("Pharma") }}<em>{{ $l("Care") }}</em></RouterLink
+        >
         <form class="search" @submit.prevent="search">
           <div class="suggest" v-if="focused && !q && db.searches.length">
             <a
@@ -199,8 +226,12 @@ function reset() {
                 q = term;
                 search();
               "
-              >{{ $l(term) }}</a
-            ><button @pointerdown.prevent @click="db.searches = []"> {{ $l("Clear history") }} </button>
+              >{{ $l(term) }}</a><button
+              @pointerdown.prevent
+              @click="db.searches = []"
+            >
+              {{ $l("Clear history") }}
+            </button>
           </div>
           <Search /><input
             v-model="q"
@@ -237,7 +268,8 @@ function reset() {
           ><UserRound />{{ t("Account", "অ্যাকাউন্ট") }}</RouterLink
         >
         <button class="primary" @click="s.drawer = true">
-          <ShoppingBag />{{ t("Cart", "কার্ট") }} <strong>{{ $l(s.count) }}</strong>
+          <ShoppingBag />{{ t("Cart", "কার্ট") }}
+          <strong>{{ $l(s.count) }}</strong>
         </button>
       </div>
     </header>
@@ -254,8 +286,18 @@ function reset() {
     </nav>
     <main class="wrap">
       <template v-if="page === 'home'">
-        <div class="row mb-4 flex-wrap"><label class="flex items-center gap-3"><Truck/>{{t('Deliver to','ডেলিভারি এলাকা')}}<select v-model="db.profile.city" class="py-1"><option :value="true">{{$l('Dhaka')}}</option><option :value="false">{{$l('Outside Dhaka')}}</option></select></label><span>{{s.bn?db.settings.announcementBn:db.settings.announcement}}</span></div>
-<section class="hero">
+        <div class="row mb-4 flex-wrap">
+          <label class="flex items-center gap-3"
+            ><Truck />{{ t("Deliver to", "ডেলিভারি এলাকা")
+            }}<select v-model="db.profile.city" class="py-1">
+              <option :value="true">{{ $l("Dhaka") }}</option>
+              <option :value="false">{{ $l("Outside Dhaka") }}</option>
+            </select></label
+          ><span>{{
+            s.bn ? db.settings.announcementBn : db.settings.announcement
+          }}</span>
+        </div>
+        <section class="hero">
           <div>
             <small
               ><span>✦</span>
@@ -301,16 +343,26 @@ function reset() {
         </div>
         <template
           v-for="(set, i) in [
-            products.filter((p) => p.group === 0 && p.stock).sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)).slice(0, 4),
-            products.filter((p) => p.group !== 0 && p.stock).sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)).slice(0, 4),
+            products
+              .filter((p) => p.group === 0 && p.stock)
+              .sort((a, b) => Number(!!b.featured) - Number(!!a.featured))
+              .slice(0, 4),
+            products
+              .filter((p) => p.group !== 0 && p.stock)
+              .sort((a, b) => Number(!!b.featured) - Number(!!a.featured))
+              .slice(0, 4),
           ]"
           :key="i"
         >
           <div class="row heading">
             <h2>
-              {{ $l(i
-                  ? t("Popular healthcare", "জনপ্রিয় স্বাস্থ্যপণ্য")
-                  : t("Featured medicines", "নির্বাচিত ওষুধ")) }}
+              {{
+                $l(
+                  i
+                    ? t("Popular healthcare", "জনপ্রিয় স্বাস্থ্যপণ্য")
+                    : t("Featured medicines", "নির্বাচিত ওষুধ"),
+                )
+              }}
             </h2>
             <RouterLink :to="i ? '/shop' : '/shop?category=0'"
               >{{ t("View all", "সব দেখুন") }}<ArrowRight
@@ -330,7 +382,8 @@ function reset() {
           <div>
             <small>{{ t("DEMO OFFER", "নমুনা অফার") }}</small>
             <h3>
-              {{ $l(db.settings.percent) }}% {{ t("off with code", "ছাড়ের কোড") }}
+              {{ $l(db.settings.percent) }}%
+              {{ t("off with code", "ছাড়ের কোড") }}
               {{ $l(db.settings.coupon) }}
             </h3>
           </div>
@@ -358,9 +411,13 @@ function reset() {
       </template>
       <template v-else-if="['shop', 'wishlist'].includes(page)">
         <h2 class="heading">
-          {{ $l(page === "shop"
-              ? t("All products", "সব পণ্য")
-              : t("Wishlist", "পছন্দের তালিকা")) }}
+          {{
+            $l(
+              page === "shop"
+                ? t("All products", "সব পণ্য")
+                : t("Wishlist", "পছন্দের তালিকা"),
+            )
+          }}
           ({{ $l(list.length) }})
         </h2>
         <div v-if="page === 'shop'" class="filters">
@@ -376,7 +433,11 @@ function reset() {
           </select>
           <select v-model="form" :aria-label="$l('Type')">
             <option value="">{{ t("All types", "সব ধরন") }}</option>
-            <option :value="f" v-for="f in new Set(products.map((p) => p.type))" :key="f">
+            <option
+              :value="f"
+              v-for="f in new Set(products.map((p) => p.type))"
+              :key="f"
+            >
               {{ $l(f) }}
             </option>
           </select>
@@ -404,7 +465,11 @@ function reset() {
           /><label
             ><input type="checkbox" v-model="stockOnly" />
             {{ t("In stock", "মজুত আছে") }}</label
-          ><label><input type="checkbox" v-model="discounted"/> {{t('On sale','ছাড় আছে')}}</label><label><input type="checkbox" v-model="rxOnly" /> {{ $l("Rx") }}</label
+          ><label
+            ><input type="checkbox" v-model="discounted" />
+            {{ t("On sale", "ছাড় আছে") }}</label
+          ><label
+            ><input type="checkbox" v-model="rxOnly" /> {{ $l("Rx") }}</label
           ><button @click="reset">
             {{ t("Clear filters", "ফিল্টার মুছুন") }}
           </button>
@@ -441,9 +506,13 @@ function reset() {
       <div class="wrap">
         <div class="row flex-wrap">
           <button @click="db.profile.newsletter = !db.profile.newsletter">
-            {{ $l(db.profile.newsletter
-                ? t("Newsletter saved ✓", "সংরক্ষিত ✓")
-                : t("Newsletter · demo opt-in", "নিউজলেটার · ডেমো")) }}</button><b>{{ $l("© PharmaCare") }}</b
+            {{
+              $l(
+                db.profile.newsletter
+                  ? t("Newsletter saved ✓", "সংরক্ষিত ✓")
+                  : t("Newsletter · demo opt-in", "নিউজলেটার · ডেমো"),
+              )
+            }}</button><b>{{ $l("© PharmaCare") }}</b
           ><RouterLink to="/tracking">{{
             t("Track order", "অর্ডার দেখুন")
           }}</RouterLink
@@ -478,7 +547,9 @@ function reset() {
       <div class="p-6 min-h-full">
         <div class="row">
           <h2>{{ t("Your cart", "কার্ট") }} ({{ $l(s.count) }})</h2>
-          <button :aria-label="$l('Close')" @click="s.drawer = false"><X /></button>
+          <button :aria-label="$l('Close')" @click="s.drawer = false">
+            <X />
+          </button>
         </div>
         <div class="line row" v-for="p in s.lines" :key="p.id">
           <div>
@@ -488,7 +559,8 @@ function reset() {
           <div class="qty">
             <button :aria-label="$l('Decrease')" @click="s.change(p, -1)">
               <Minus /></button
-            >{{ $l(s.cart[p.id]) }}<button
+            >{{ $l(s.cart[p.id])
+            }}<button
               :aria-label="$l('Increase')"
               :disabled="s.cart[p.id] >= p.stock"
               @click="s.change(p, 1)"
