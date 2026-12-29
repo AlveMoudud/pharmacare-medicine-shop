@@ -7,14 +7,15 @@ import {groups} from './catalog'
 import Receipt from './Receipt.vue'
 import './manager.css'
 import {rights,allowed,refund,readFile,exportFile} from './operations'
+import Review from './Review.vue'
 import Office from './Office.vue'
 import {Users,Truck,Wallet,ChartColumn,SlidersHorizontal,Contact,FileText,Building2} from 'lucide-vue-next'
 const pages=[
-['overview','Overview',LayoutDashboard],['pos','Point of sale',ScanLine],['inventory','Inventory',Boxes],['batches','Batch register',PackageCheck],['orders','Orders',ShoppingBag],['delivery','Deliveries',Truck],['suppliers','Suppliers',Truck],['purchases','Purchases',ClipboardList],['accounts','Accounts',Wallet],['reports','Reports',ChartColumn],['team','Employees',Users],['customers','Customers',Contact],['settings','Settings',SlidersHorizontal],['activity','Activity log',History]]
+['overview','Overview',LayoutDashboard],['pos','Point of sale',ScanLine],['inventory','Inventory',Boxes],['batches','Batch register',PackageCheck],['orders','Orders',ShoppingBag],['scripts','Prescriptions',FileText],['delivery','Deliveries',Truck],['suppliers','Suppliers',Truck],['purchases','Purchases',ClipboardList],['accounts','Accounts',Wallet],['reports','Reports',ChartColumn],['team','Employees',Users],['customers','Customers',Contact],['settings','Settings',SlidersHorizontal],['activity','Activity log',History]]
 const route=useRoute(),page=route.params.id||'overview',title=pages.find(x=>x[0]===page)?.[1]
 const visible=computed(()=>pages.filter(p=>allowed(p[0])))
 async function upload(e){try{await readFile(e.target.files[0]);success.value='Imported as archived. Review each product before enabling.'}catch(err){error.value=err.message}finally{e.target.value=''}}
-const menu=ref(false),q=ref(''),filter=ref('All'),error=ref(''),success=ref(''),edit=ref(),batch=ref(),reason=ref(''),delta=ref(),receipt=ref(),cart=ref({}),discount=ref(0),cash=ref(),method=ref('Cash')
+const customer=ref("Walk-in"),employee=ref("Counter 1");const menu=ref(false),q=ref(''),filter=ref('All'),error=ref(''),success=ref(''),edit=ref(),batch=ref(),reason=ref(''),delta=ref(),receipt=ref(),cart=ref({}),discount=ref(0),cash=ref(),method=ref('Cash')
 const low=computed(()=>products.filter(p=>p.active&&p.stock<=p.min))
 const expiring=computed(()=>db.batches.filter(b=>b.qty&&b.expiry<=date(60)))
 const queue=computed(()=>db.orders.filter(o=>!closed(o)))
@@ -24,6 +25,12 @@ const days=computed(()=>Array.from({length:7},(_,i)=>{const day=date(i-6);return
 const metrics=computed(()=>[['Sales today',money(days.value[6].value),'pos'],['Open orders',queue.value.length,'orders'],['Low stock',low.value.length,'inventory'],['Expiry alerts',expiring.value.length,'batches']])
 const filtered=computed(()=>products.filter(p=>search(p,q.value)&&(page!=='pos'||p.active)&&(filter.value==='All'||filter.value==='Low'&&low.value.includes(p)||filter.value==='Archived'&&!p.active||filter.value==='Available'&&p.stock>0&&p.active)))
 function run(fn){error.value=success.value='';try{fn();success.value='Saved locally'}catch(e){error.value=e.message}}
+async function photos(e){
+ const files=Array.from(e.target.files)
+ if(files.length>3||files.some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>150000)){error.value='Choose up to three images under 150 KB each';return}
+ const target=edit.value
+ target.images=await Promise.all(files.map(f=>new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.readAsDataURL(f)})))
+}
 function open(p){edit.value=p?{...p}:{id:products.length+1,group:0,active:true,online:true,min:10,unit:'piece',pack:1};error.value=''}
 function save(){
  const p=edit.value
@@ -43,14 +50,24 @@ function add(p,n=1){
  check(count<=p.stock,'Not enough stock')
  cart.value[p.id]=Math.max(0,count);receipt.value=null
 }
-function pay(){receipt.value=sell(cart.value,{pos:true,discount:discount.value,method:method.value,tender:method.value==='Cash'?cash.value??0:null});cart.value={};discount.value=0;cash.value=undefined}
+function pay(){receipt.value=sell(cart.value,{pos:true,customer:customer.value,discount:discount.value,method:method.value,tender:method.value==='Cash'?cash.value??0:null});db.orders[0].cashier=employee.value;cart.value={};discount.value=0;cash.value=undefined}
+function closeTill(){
+ const sales=db.orders.filter(o=>o.pos&&!o.shift&&o.cashier===employee.value)
+ check(sales.length,'No unsettled receipts')
+ const expected=round(sum(sales.filter(o=>o.method==='Cash'&&!o.refunded),'total'))
+ const counted=prompt('Counted cash in taka. Expected '+expected)
+ check(counted?.trim()&&Number(counted)>=0,'Provide counted cash')
+ const id=++db.seq
+ db.shifts.push({id,day:date(),cashier:employee.value,expected,counted:Number(counted),difference:round(Number(counted)-expected)})
+ sales.forEach(o=>o.shift=id);audit('Closed register',employee.value+' · difference '+round(Number(counted)-expected))
+}
 </script>
 <template>
 <div class="erp">
 <aside :class="{opened:menu}">
 <RouterLink class="logo" to="/"><i>+</i>PharmaCare</RouterLink>
 <small>WORKSPACE</small>
-<RouterLink v-for="[id,label,icon] in visible" :key="id" :to="'/admin/'+id" :class="{selected:page===id}"><component :is="icon"/>{{label}}<span v-if="id==='orders'&&queue.length">{{queue.length}}</span></RouterLink>
+<RouterLink v-for="[id,label,icon] in visible" @click="menu=false" :key="id" :to="'/admin/'+id" :class="{selected:page===id}"><component :is="icon"/>{{label}}<span v-if="id==='orders'&&queue.length">{{queue.length}}</span></RouterLink>
 <RouterLink to="/" class="backshop"><ArrowLeft/>Storefront</RouterLink>
 </aside>
 <div class="workspace">
@@ -63,12 +80,12 @@ function pay(){receipt.value=sell(cart.value,{pos:true,discount:discount.value,m
 <button v-if="page==='inventory'" class="primary" @click="open()"><Plus/>New product</button>
 <button v-if="page==='batches'&&role!=='Pharmacist'" class="primary" @click="batch={pid:1}"><Plus/>Receive stock</button></div>
 <div v-if="error||success" role="status" class="notice row" :class="{bad:error}">{{error||success}}<button @click="success=error=''">×</button></div>
-<Office v-if="['suppliers','purchases','accounts','reports','team','customers','settings','delivery'].includes(page)" :page="page" :run="run"/>
+<Review v-if="page==='scripts'"/><Office v-if="['suppliers','purchases','accounts','reports','team','customers','settings','delivery'].includes(page)" :page="page" :run="run"/>
 <template v-if="page==='overview'">
 <div class="metrics"><RouterLink v-for="[label,value,id] in metrics" :key="id" :to="'/admin/'+id" class="tile"><div class="row">{{label}}<ArrowUpRight/></div><h2>{{value}}</h2></RouterLink></div>
 <div class="split">
 <section class="tile"><h3>Sales trend</h3><p>Last seven days · {{money(sum(days,'value'))}}</p>
-<div class="trend"><div v-for="d in days" :key="d.day"><small>{{d.value||'–'}}</small><i :style="{height:Math.max(3,d.value/Math.max(1,...days.map(x=>x.value))*145)+'px'}"></i><small>{{d.day.slice(5)}}</small></div></div></section>
+<div v-if="!sum(days,'value')" class="emptytrend"><ScanLine/><b>Ready for your first sale</b><p>Completed orders will appear here.</p><RouterLink class="outline" to="/admin/pos">Open register →</RouterLink></div><div v-else class="trend"><div v-for="d in days" :key="d.day"><small>{{d.value||'–'}}</small><i :style="{height:Math.max(3,d.value/Math.max(1,...days.map(x=>x.value))*145)+'px'}"></i><small>{{d.day.slice(5)}}</small></div></div></section>
 <section class="tile"><h3>Reorder soon</h3><RouterLink v-for="p in low.slice(0,5)" :key="p.id" class="line row" to="/admin/inventory">{{p.name}}<mark>{{p.stock}} left</mark></RouterLink><p v-if="!low.length">All products above threshold.</p></section></div>
 <section class="tile"><div class="row"><h3>Recent activity</h3><RouterLink to="/admin/activity">View log →</RouterLink></div>
 <p v-if="!db.log.length">Start a sale or receive stock to see activity here.</p>
@@ -77,7 +94,7 @@ function pay(){receipt.value=sell(cart.value,{pos:true,discount:discount.value,m
 <form v-if="edit" class="tile fields" @submit.prevent="run(save)">
 <h3>{{find(edit.id)?'Edit':'New'}} product</h3>
 <label v-for="key in ['name','sku','barcode','brand','generic','type','rack','unit','bn','strength','storage','description']">{{key}}<input v-model.trim="edit[key]" :required="['name','sku','brand','type','unit'].includes(key)"/></label>
-<label>Category<select v-model="edit.group"><option v-for="(g,i) in groups" :value="i">{{g[0]}}</option></select></label>
+<label>Images · up to 3 × 150 KB<input multiple type="file" accept="image/png,image/jpeg,image/webp" @change="photos"/></label><label>Category<select v-model="edit.group"><option v-for="(g,i) in groups" :value="i">{{g[0]}}</option></select></label>
 <label v-for="key in ['price','min','pack']">{{key==='min'?'Reorder at':key==='pack'?'Units per pack':key}}<input type="number" :min="key==='price'?0.01:key==='pack'?1:0" :step="key==='price'?0.01:1" v-model="edit[key]" required/></label>
 <label v-for="key in ['active','online','rx']">{{key}} <input type="checkbox" v-model="edit[key]"/></label>
 <button class="primary">Save product</button><button type="button" @click="edit=null">Cancel</button></form>
@@ -97,12 +114,12 @@ function pay(){receipt.value=sell(cart.value,{pos:true,discount:discount.value,m
 <div class="picker"><button v-for="p in filtered" :disabled="!p.stock" class="tile" @click="run(()=>add(p))">{{p.name}} {{p.rx?'· Rx':''}}<p>{{p.stock}} left · {{p.rack}}</p><b>{{money(p.price)}}</b></button></div>
 <div><section class="tile"><h3>Current sale</h3><p v-if="!lines.length">Select products or scan a barcode.</p>
 <div v-for="p in lines" class="line"><div class="row">{{p.name}}<b>{{money(cart[p.id]*p.price)}}</b></div><div class="row"><button @click="run(()=>add(p,-1))">−</button>{{cart[p.id]}}<button @click="run(()=>add(p))">+</button><button v-if="p.pack>1" @click="run(()=>add(p,p.pack))">+ Pack ({{p.pack}})</button></div></div>
-<label>Discount (৳)<input type="number" min="0" v-model="discount"/></label>
+<label>Customer<select v-model="customer"><option>Walk-in</option><option v-for="c in db.customers.filter(x=>x.active)">{{c.name}}</option></select></label><label>Cashier<select v-model="employee"><option>Counter 1</option><option v-for="c in db.team.filter(x=>x.active)">{{c.name}}</option></select></label><label>Discount (৳)<input type="number" min="0" v-model="discount"/></label>
 <label>Method<select v-model="method"><option v-for="m in ['Cash','Card','bKash','Nagad','Rocket','Bank transfer']">{{m}}</option></select></label>
 <label v-if="method==='Cash'">Cash received<input type="number" v-model="cash" min="0"/></label><p v-if="cash&&method==='Cash'">Change {{money(Math.max(0,cash-total))}}</p>
-<button class="primary w-full mt-4" :disabled="!lines.length" @click="run(pay)">Complete sale · {{money(total)}}</button></section><Receipt v-if="receipt" :order="receipt"/></div></div>
+<button class="primary w-full mt-4" :disabled="!lines.length" @click="run(pay)">Complete sale · {{money(total)}}</button><button class="mt-4" @click="run(closeTill)">Close register</button></section><Receipt v-if="receipt" :order="receipt"/></div></div>
 <template v-if="page==='orders'"><p v-if="!db.orders.length">No transactions yet.</p>
-<section class="tile" v-for="o in db.orders" :key="o.id"><div class="row"><h3>#{{o.id}} · {{o.pos?'POS':'Online'}} · {{money(o.total)}}</h3><mark>{{o.cancelled?'Cancelled':stages[o.stage]}}</mark></div><p>{{o.day}} · {{o.customer}} · {{o.method}}</p><p v-for="i in o.items">{{i.name}} × {{i.n}}</p>
+<section class="tile" v-for="o in db.orders" :key="o.id"><div class="row"><h3>#{{o.id}} · {{o.pos?'POS':'Online'}} · {{money(o.total)}}</h3><mark>{{o.cancelled?'Cancelled':stages[o.stage]}}</mark></div><mark v-if="o.request&&!o.refunded">Return requested · {{o.request}}</mark><p>{{o.day}} · {{o.customer}} · {{o.method}}</p><p v-for="i in o.items">{{i.name}} × {{i.n}}</p>
 <div class="toolbar"><button @click="receipt=receipt===o?null:o">Invoice</button><button v-if="o.paid&&!o.refunded&&role!=='Pharmacist'" @click="run(()=>refund(o,prompt('Reason for full refund? All units will be quarantined.')))">Refund & quarantine</button><mark v-if="o.refunded">Refunded</mark><template v-if="!closed(o)"><button class="primary" @click="run(()=>advance(o))">Move to {{stages[o.stage+1]}}</button><button @click="run(()=>advance(o,true))">Cancel</button></template></div><Receipt v-if="receipt===o" :order="o"/></section></template>
 <div class="tile scroll" v-if="page==='activity'"><table><thead><tr><th>When</th><th>Role</th><th>Action</th><th>Details</th></tr></thead><tbody><tr v-for="l in db.log"><td>{{new Date(l.at).toLocaleString()}}</td><td>{{l.actor}}</td><td>{{l.action}}</td><td>{{l.detail}}</td></tr></tbody></table></div>
 </div></div></div>

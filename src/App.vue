@@ -24,7 +24,7 @@ import {
   Minus,
   Trash2,
 } from "lucide-vue-next";
-import {defineAsyncComponent} from "vue"; const Manager=defineAsyncComponent(()=>import("./Manager.vue"));import {warning} from "./ledger";import { useShop, groups, products as all } from "./shop";
+import {defineAsyncComponent} from "vue"; const Manager=defineAsyncComponent(()=>import("./Manager.vue"));import {warning,db} from "./ledger";import { useShop, groups, products as all } from "./shop";
 import Product from "./Product.vue";
 import Services from "./Services.vue";
 const s = useShop(),
@@ -40,6 +40,10 @@ const page = computed(() => route.params.page || "home");
 const products=computed(()=>all.filter(p=>p.active&&p.online));const current = computed(() =>
   products.value.find((p) => p.id === Number(route.params.id)),
 );
+const minPrice=ref(''),maxPrice=ref(''),stockOnly=ref(false),rxOnly=ref(false)
+const recent=computed(()=>db.recent.map(id=>products.value.find(p=>p.id===id)).filter(Boolean))
+watch(current,p=>{if(p&&page.value==='product')db.recent=[p.id,...db.recent.filter(id=>id!==p.id)].slice(0,4)},{immediate:true})
+const popularity=computed(()=>{const n={};for(const o of db.orders)if(o.paid&&!o.refunded)for(const i of o.items)n[i.id]=(n[i.id]||0)+i.n;return n})
 const icons = [Pill, Bandage, Activity, Droplets, Sparkles, Box];
 const brands=computed(()=>[...new Set(products.value.map(p=>p.brand))])
 const q = ref(""),
@@ -61,7 +65,7 @@ watch(
     q.value = route.query.q || "";
     group.value = route.query.category ?? "";
     brand.value = route.query.brand || "";
-    form.value = sort.value = "";
+    form.value = sort.value = minPrice.value=maxPrice.value="";stockOnly.value=rxOnly.value=false;
   },
   { immediate: true },
 );
@@ -84,11 +88,11 @@ const list = computed(() => {
     (p) =>
       (group.value === "" || p.group == group.value) &&
       (!brand.value || p.brand === brand.value) &&
-      (!form.value || p.type === form.value),
+      (!form.value || p.type === form.value)&&(!minPrice.value||p.price>=minPrice.value)&&(maxPrice.value===""||p.price<=maxPrice.value)&&(!stockOnly.value||p.stock>0)&&(!rxOnly.value||p.rx),
   );
   return sort.value
     ? items.sort((a, b) =>
-        sort.value === "az"
+        sort.value==='new'?b.id-a.id:sort.value==='popular'?(popularity.value[b.id]||0)-(popularity.value[a.id]||0):sort.value === "az"
           ? s.name(a).localeCompare(s.name(b))
           : (a.price - b.price) * Number(sort.value),
       )
@@ -99,7 +103,7 @@ function search() {
   router.push({ path: "/shop", query: { q: q.value.trim() } });
 }
 function reset() {
-  q.value = group.value = brand.value = form.value = sort.value = "";
+  q.value = group.value = brand.value = form.value = sort.value = minPrice.value=maxPrice.value="";stockOnly.value=rxOnly.value=false;
   router.push("/shop");
 }
 </script>
@@ -113,7 +117,7 @@ function reset() {
         }}</span
       >
       <div class="flex gap-5">
-        <RouterLink class="desktop" to="/tracking">{{
+        <RouterLink class="desktop" to="/admin">{{t("Pharmacy manager","ম্যানেজার")}}</RouterLink><RouterLink class="desktop" to="/tracking"><span v-if="db.profile.alerts&&s.orders.length">{{s.orders.length}}</span>{{
           t("Track order", "অর্ডার দেখুন")
         }}</RouterLink
         ><button @click="s.bn = !s.bn">
@@ -246,6 +250,8 @@ function reset() {
           ><Product v-else v-for="p in set" :key="p.id" :p="p" />
         </div>
       </template>
+<section class="support row"><div><small>{{t('DEMO OFFER','নমুনা অফার')}}</small><h3>{{db.settings.percent}}% {{t('off with code','ছাড়ের কোড')}} {{db.settings.coupon}}</h3></div><RouterLink class="outline" to="/shop">{{t('Shop now','কেনাকাটা করুন')}} →</RouterLink></section>
+<template v-if="recent.length"><h2 class="heading">{{t('Recently viewed','সম্প্রতি দেখা')}}</h2><div class="cards"><Product v-for="p in recent" :key="p.id" :p="p"/></div></template>
       <h2 class="heading">
         {{ t("Shop by manufacturer", "প্রস্তুতকারক অনুযায়ী কিনুন") }}
       </h2>
@@ -289,8 +295,8 @@ function reset() {
           <option value="">{{ t("Featured", "নির্বাচিত") }}</option>
           <option value="1">{{ t("Lowest price", "কম দাম") }}</option>
           <option value="-1">{{ t("Highest price", "বেশি দাম") }}</option>
-          <option value="az">A–Z</option></select
-        ><button @click="reset">{{ t("Clear filters", "ফিল্টার মুছুন") }}</button>
+          <option value="new">{{t("Newest","নতুন")}}</option><option value="popular">{{t("Best selling","সর্বাধিক বিক্রি")}}</option><option value="az">A–Z</option></select
+        ><input type="number" v-model="minPrice" min="0" placeholder="Min ৳" class="w-24 p-3 border border-teal-100 rounded-lg"/><input type="number" v-model="maxPrice" min="0" placeholder="Max ৳" class="w-24 p-3 border border-teal-100 rounded-lg"/><label><input type="checkbox" v-model="stockOnly"/> {{t('In stock','মজুত আছে')}}</label><label><input type="checkbox" v-model="rxOnly"/> Rx</label><button @click="reset">{{ t("Clear filters", "ফিল্টার মুছুন") }}</button>
       </div>
       <div class="cards"><Product v-for="p in list" :key="p.id" :p="p" /></div>
       <button class="outline" v-if="!list.length" @click="reset">
@@ -321,7 +327,7 @@ function reset() {
   <footer>
     <div class="wrap">
       <div class="row flex-wrap">
-        <b>© PharmaCare</b
+        <button @click="db.profile.newsletter=!db.profile.newsletter">{{db.profile.newsletter?t("Newsletter saved ✓","সংরক্ষিত ✓"):t("Newsletter · demo opt-in","নিউজলেটার · ডেমো")}}</button><b>© PharmaCare</b
         ><RouterLink to="/tracking">{{
           t("Track order", "অর্ডার দেখুন")
         }}</RouterLink

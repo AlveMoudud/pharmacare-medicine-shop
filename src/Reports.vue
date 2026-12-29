@@ -23,8 +23,8 @@ const reports=computed(()=>{
  const inventory=db.batches.map(b=>({product:find(b.pid).name,batch:b.id,expiry:b.expiry,available:free(b),reserved:b.held,physical:b.qty,value:round(b.qty*b.cost),quarantine:!!b.blocked}))
  const orders=a=>a.map(o=>({invoice:o.id,date:o.completed,customer:o.customer,method:o.method,discount:o.discount,total:o.total,refund:o.refunded||''}))
  return {
- Sales:orders(s),Daily:aggregate(s,o=>o.completed,o=>o.total),Monthly:aggregate(s,o=>o.completed.slice(0,7),o=>o.total),Channels:aggregate(s,o=>o.pos?'POS':'Online',o=>o.total),
- 'P&L':ledger.value.slice(0,3).map(([label,amount])=>({label,amount:round(amount)})),Payments:aggregate(s,o=>o.method,o=>o.total),Employees:aggregate(s,o=>o.actor,o=>o.total),Customers:aggregate(s,o=>o.customer,o=>o.total),
+ Registers:db.shifts.filter(x=>inRange(x.day)),Sales:orders(s),Daily:aggregate(s,o=>o.completed,o=>o.total),Monthly:aggregate(s,o=>o.completed.slice(0,7),o=>o.total),Channels:aggregate(s,o=>o.pos?'POS':'Online',o=>o.total),
+ 'P&L':ledger.value.slice(0,3).map(([label,amount])=>({label,amount:round(amount)})),Payments:aggregate(s,o=>o.method,o=>o.total),Employees:aggregate(s,o=>o.cashier||o.actor,o=>o.total),Customers:aggregate(s,o=>o.customer,o=>o.total),
  'Best sellers':aggregate(lines,i=>i.name,i=>i.n),Categories:aggregate(lines,i=>groups[find(i.id).group][0],i=>i.n*i.price),
  Inventory:inventory,Expiry:inventory.filter(b=>b.expiry<=date(60)&&b.physical),
  'Low stock':products.filter(p=>p.active&&p.stock<=p.min).map(p=>({name:p.name,available:p.stock,reorder:2*p.min+1-p.stock})),

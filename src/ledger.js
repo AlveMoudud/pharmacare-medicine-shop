@@ -9,6 +9,10 @@ const init=()=>({
  orders:[],log:[],purchases:[],expenses:[],suppliers:[],team:[],customers:[],scripts:[],settings:{coupon:'CARE10',percent:10,limit:15,city:60,outside:120},seq:1000
 })
 export const db=reactive(JSON.parse(localStorage.getItem(key)||'null')||init())
+db.profile??={name:'Demo customer',addresses:['Sample address · Dhaka'],alerts:true,newsletter:false}
+db.recent??=[]
+db.shifts??=[]
+export const scriptPreview=new Map()
 export const role=ref('Owner')
 export const warning=ref('')
 watch(db,()=>{try{localStorage.setItem(key,JSON.stringify(db))}catch{warning.value='Browser storage full. Changes will not persist.'}},{deep:true,flush:'post'})
@@ -29,13 +33,13 @@ export const stages=['Placed','Confirmed','Processing','Packed','Out for deliver
 export const closed=o=>o.cancelled||o.stage===5
 export const round=n=>Math.round(n*100)/100
 export function sell(cart,{pos=false,discount=0,fee=0,method='Cash on delivery',customer='Guest',script=null,address='',tender}={}){
- const items=[],alloc=[]
+ const items=[],alloc=[],approvals=[]
  let gross=0,cost=0
  for(const [id,n] of Object.entries(cart)){
  if(!n)continue
  const p=find(+id)
  check(p?.active&&(pos||p.online)&&Number.isInteger(n)&&n>0&&n<=available(p.id),'Check availability: '+(p?.name||id))
- if(p.rx)check(script?.state==='Approved'&&!script.used&&script.pid===p.id&&n<=script.qty,'Approved demo prescription required for '+p.name)
+ if(p.rx){const approval=db.scripts.find(x=>x.pid===p.id&&x.state==='Approved'&&!x.used&&n<=x.qty&&x.day===date()); check(approval,'Approved demo prescription required for '+p.name);approvals.push(approval)}
  items.push({id:p.id,name:p.name,n,price:p.price})
  gross+=n*p.price
  let left=n
@@ -51,7 +55,7 @@ export function sell(cart,{pos=false,discount=0,fee=0,method='Cash on delivery',
  if(tender!=null)check(Number(tender)>=total,'Insufficient cash')
  const order={id:++db.seq,day:date(),items,alloc,method,customer,address,pos,discount,fee,total,cost:round(cost),stage:pos?5:0,paid:pos,actor:pos?role.value:'Customer',change:tender?round(tender-total):0,completed:pos?date():null}
  for(const a of alloc){const b=db.batches.find(b=>b.id===a.batch);if(pos)b.qty-=a.n;else b.held+=a.n}
- if(script&&items.some(i=>find(i.id).rx))script.used=order.id
+ for(const approval of approvals)approval.used=order.id
  db.orders.unshift(order)
  audit(pos?'POS sale':'Stock reserved','#'+order.id+' · '+alloc.map(a=>a.batch+' × '+a.n).join(', '),order.actor)
  return order
@@ -63,11 +67,10 @@ export function advance(o,cancel=false){
  if(cancel||o.stage===4)for(const [b,n] of rows){b.held-=n;if(!cancel)b.qty-=n}
  if(cancel)o.cancelled=true
  else if(++o.stage===5){o.paid=true;o.completed=date()}
- audit(cancel?'Cancelled':stages[o.stage],'#'+o.id)
+ audit(cancel?'Cancelled':stages[o.stage],'#'+o.id,globalThis.location?.hash.includes('/admin')?role.value:'Customer')
 }
 export function adjust(b,delta,reason){
  check(Number.isInteger(delta)&&delta!==0&&b.qty+delta>=b.held&&reason.trim(),'Enter whole units and a reason. Reserved stock is protected.')
  b.qty+=delta;audit('Stock adjustment',b.id+' '+(delta>0?'+':'')+delta+' · '+reason)
 }
 export const printPage=()=>window.print()
-
