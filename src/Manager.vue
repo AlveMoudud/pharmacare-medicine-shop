@@ -6,9 +6,14 @@ import {db,products,role,money,date,audit,available,search,batches,free,find,che
 import {groups} from './catalog'
 import Receipt from './Receipt.vue'
 import './manager.css'
+import {rights,allowed,refund,readFile,exportFile} from './operations'
+import Office from './Office.vue'
+import {Users,Truck,Wallet,ChartColumn,SlidersHorizontal,Contact,FileText,Building2} from 'lucide-vue-next'
 const pages=[
-['overview','Overview',LayoutDashboard],['pos','Point of sale',ScanLine],['inventory','Inventory',Boxes],['batches','Batch register',PackageCheck],['orders','Orders',ShoppingBag],['activity','Activity log',History]]
+['overview','Overview',LayoutDashboard],['pos','Point of sale',ScanLine],['inventory','Inventory',Boxes],['batches','Batch register',PackageCheck],['orders','Orders',ShoppingBag],['delivery','Deliveries',Truck],['suppliers','Suppliers',Truck],['purchases','Purchases',ClipboardList],['accounts','Accounts',Wallet],['reports','Reports',ChartColumn],['team','Employees',Users],['customers','Customers',Contact],['settings','Settings',SlidersHorizontal],['activity','Activity log',History]]
 const route=useRoute(),page=route.params.id||'overview',title=pages.find(x=>x[0]===page)?.[1]
+const visible=computed(()=>pages.filter(p=>allowed(p[0])))
+async function upload(e){try{await readFile(e.target.files[0]);success.value='Imported as archived. Review each product before enabling.'}catch(err){error.value=err.message}finally{e.target.value=''}}
 const menu=ref(false),q=ref(''),filter=ref('All'),error=ref(''),success=ref(''),edit=ref(),batch=ref(),reason=ref(''),delta=ref(),receipt=ref(),cart=ref({}),discount=ref(0),cash=ref(),method=ref('Cash')
 const low=computed(()=>products.filter(p=>p.active&&p.stock<=p.min))
 const expiring=computed(()=>db.batches.filter(b=>b.qty&&b.expiry<=date(60)))
@@ -45,17 +50,20 @@ function pay(){receipt.value=sell(cart.value,{pos:true,discount:discount.value,m
 <aside :class="{opened:menu}">
 <RouterLink class="logo" to="/"><i>+</i>PharmaCare</RouterLink>
 <small>WORKSPACE</small>
-<RouterLink v-for="[id,label,icon] in pages" :key="id" :to="'/admin/'+id" :class="{selected:page===id}"><component :is="icon"/>{{label}}<span v-if="id==='orders'&&queue.length">{{queue.length}}</span></RouterLink>
+<RouterLink v-for="[id,label,icon] in visible" :key="id" :to="'/admin/'+id" :class="{selected:page===id}"><component :is="icon"/>{{label}}<span v-if="id==='orders'&&queue.length">{{queue.length}}</span></RouterLink>
 <RouterLink to="/" class="backshop"><ArrowLeft/>Storefront</RouterLink>
 </aside>
 <div class="workspace">
-<div class="bar row"><button class="hamburger" @click="menu=!menu"><Menu/></button><span>Pharmacy manager / {{title}}</span><div class="flex items-center gap-4"><RouterLink to="/admin/batches"><Bell/>{{expiring.length}}</RouterLink><b>{{role}}</b></div></div>
-<div class="surface">
+<div class="bar row"><button class="hamburger" @click="menu=!menu"><Menu/></button><span>Pharmacy manager / {{title}}</span><div class="flex items-center gap-4"><RouterLink to="/admin/batches"><Bell/>{{expiring.length}}</RouterLink><select v-model="role" aria-label="Preview role"><option v-for="r in Object.keys(rights)">{{r}}</option></select></div></div>
+<div class="surface" v-if="!allowed(page)"><h2>Role preview</h2><p>This screen is unavailable for {{role}}.</p><RouterLink class="primary" :to="'/admin/'+visible[0][0]">Open {{visible[0][1]}}</RouterLink></div>
+<div class="surface" v-else>
+<small>Role switcher simulates permissions. Use only fictional records.</small>
 <div class="row mb-6"><div><small>MAIN BRANCH · LOCAL DEMO</small><h2>{{title}}</h2></div>
 <RouterLink v-if="page==='overview'" class="primary" to="/admin/pos"><ScanLine/>New sale</RouterLink>
 <button v-if="page==='inventory'" class="primary" @click="open()"><Plus/>New product</button>
-<button v-if="page==='batches'" class="primary" @click="batch={pid:1}"><Plus/>Receive stock</button></div>
+<button v-if="page==='batches'&&role!=='Pharmacist'" class="primary" @click="batch={pid:1}"><Plus/>Receive stock</button></div>
 <div v-if="error||success" role="status" class="notice row" :class="{bad:error}">{{error||success}}<button @click="success=error=''">×</button></div>
+<Office v-if="['suppliers','purchases','accounts','reports','team','customers','settings','delivery'].includes(page)" :page="page" :run="run"/>
 <template v-if="page==='overview'">
 <div class="metrics"><RouterLink v-for="[label,value,id] in metrics" :key="id" :to="'/admin/'+id" class="tile"><div class="row">{{label}}<ArrowUpRight/></div><h2>{{value}}</h2></RouterLink></div>
 <div class="split">
@@ -80,10 +88,11 @@ function pay(){receipt.value=sell(cart.value,{pos:true,discount:discount.value,m
 <div class="toolbar" v-if="['inventory','pos','batches'].includes(page)">
 <input type="search" placeholder="Name, generic, SKU, rack or barcode" v-model="q" @keydown.enter.prevent="page==='pos'&&run(()=>{add(filtered[0]);q=''})"/>
 <select v-if="page==='inventory'" v-model="filter"><option v-for="f in ['All','Available','Low','Archived']">{{f}}</option></select></div>
+<details v-if="page==='inventory'" class="tile"><summary>Catalog import & export</summary><p>Use columns sku, name, brand, type, price, unit. Imported items start archived and offline.</p><div class="toolbar"><input type="file" accept=".csv,.xlsx" @change="upload"><button @click="exportFile('catalog',products.map(({sku,name,brand,type,price,unit})=>({sku,name,brand,type,price,unit})))">Export Excel</button></div></details>
 <div class="tile scroll" v-if="page==='inventory'"><table><thead><tr><th>Product</th><th>Location</th><th>Price</th><th>Available</th><th>Held</th><th>Status</th><th></th></tr></thead><tbody>
 <tr v-for="p in filtered" :key="p.id"><td>{{p.name}} {{p.rx?'· Rx':''}}<p>{{p.sku}} · {{p.brand}}</p></td><td>{{p.rack}}</td><td>{{money(p.price)}}</td><td>{{p.stock}} {{p.unit}}</td><td>{{sum(batches(p.id),'held')}}</td><td><mark :class="{ok:p.active&&p.stock>p.min}">{{!p.active?'Archived':!p.stock?'Out of stock':p.stock<=p.min?'Low':'Available'}}</mark></td><td><button @click="open(p)">Edit</button></td></tr></tbody></table></div>
 <div v-if="page==='batches'" class="tile scroll"><table><thead><tr><th>Batch</th><th>Expiry</th><th>On hand</th><th>Reserved</th><th>Sellable</th><th>Cost</th><th>Reconcile</th></tr></thead><tbody>
-<tr v-for="b in [...db.batches].sort((a,b)=>a.expiry.localeCompare(b.expiry)).filter(b=>search(find(b.pid),q)||b.id.includes(q))" :key="b.id"><td>{{find(b.pid).name}}<p>{{b.id}}</p></td><td><mark :class="{ok:b.expiry>date(60)}">{{b.expiry}} {{b.expiry<=date()?'Expired':''}}</mark></td><td>{{b.qty}}</td><td>{{b.held}}</td><td>{{free(b)}}</td><td>{{money(b.cost)}}</td><td><button @click="run(()=>adjust(b,Number(prompt('Signed change in units, e.g. -2 or 5')),prompt('Reason, e.g. damage or recount')||''))">Adjust</button></td></tr></tbody></table></div>
+<tr v-for="b in [...db.batches].sort((a,b)=>a.expiry.localeCompare(b.expiry)).filter(b=>search(find(b.pid),q)||b.id.includes(q))" :key="b.id"><td>{{find(b.pid).name}}<p>{{b.id}}</p></td><td><mark :class="{ok:b.expiry>date(60)}">{{b.expiry}} {{b.expiry<=date()?'Expired':''}}</mark></td><td>{{b.qty}}</td><td>{{b.held}}</td><td>{{free(b)}}</td><td>{{money(b.cost)}}</td><td><button v-if="role!=='Pharmacist'" @click="run(()=>adjust(b,Number(prompt('Signed change in units, e.g. -2 or 5')),prompt('Reason, e.g. damage or recount')||''))">Adjust</button></td></tr></tbody></table></div>
 <div v-if="page==='pos'" class="split">
 <div class="picker"><button v-for="p in filtered" :disabled="!p.stock" class="tile" @click="run(()=>add(p))">{{p.name}} {{p.rx?'· Rx':''}}<p>{{p.stock}} left · {{p.rack}}</p><b>{{money(p.price)}}</b></button></div>
 <div><section class="tile"><h3>Current sale</h3><p v-if="!lines.length">Select products or scan a barcode.</p>
@@ -94,7 +103,7 @@ function pay(){receipt.value=sell(cart.value,{pos:true,discount:discount.value,m
 <button class="primary w-full mt-4" :disabled="!lines.length" @click="run(pay)">Complete sale · {{money(total)}}</button></section><Receipt v-if="receipt" :order="receipt"/></div></div>
 <template v-if="page==='orders'"><p v-if="!db.orders.length">No transactions yet.</p>
 <section class="tile" v-for="o in db.orders" :key="o.id"><div class="row"><h3>#{{o.id}} · {{o.pos?'POS':'Online'}} · {{money(o.total)}}</h3><mark>{{o.cancelled?'Cancelled':stages[o.stage]}}</mark></div><p>{{o.day}} · {{o.customer}} · {{o.method}}</p><p v-for="i in o.items">{{i.name}} × {{i.n}}</p>
-<div class="toolbar"><button @click="receipt=receipt===o?null:o">Invoice</button><template v-if="!closed(o)"><button class="primary" @click="run(()=>advance(o))">Move to {{stages[o.stage+1]}}</button><button @click="run(()=>advance(o,true))">Cancel</button></template></div><Receipt v-if="receipt===o" :order="o"/></section></template>
+<div class="toolbar"><button @click="receipt=receipt===o?null:o">Invoice</button><button v-if="o.paid&&!o.refunded&&role!=='Pharmacist'" @click="run(()=>refund(o,prompt('Reason for full refund? All units will be quarantined.')))">Refund & quarantine</button><mark v-if="o.refunded">Refunded</mark><template v-if="!closed(o)"><button class="primary" @click="run(()=>advance(o))">Move to {{stages[o.stage+1]}}</button><button @click="run(()=>advance(o,true))">Cancel</button></template></div><Receipt v-if="receipt===o" :order="o"/></section></template>
 <div class="tile scroll" v-if="page==='activity'"><table><thead><tr><th>When</th><th>Role</th><th>Action</th><th>Details</th></tr></thead><tbody><tr v-for="l in db.log"><td>{{new Date(l.at).toLocaleString()}}</td><td>{{l.actor}}</td><td>{{l.action}}</td><td>{{l.detail}}</td></tr></tbody></table></div>
 </div></div></div>
 </template>
