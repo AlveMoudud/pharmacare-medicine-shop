@@ -1,12 +1,18 @@
-﻿import medicines from "./products.json";
-export const groups = [
-  ["Medicines", "ওষুধ"],
-  ["First aid", "প্রাথমিক চিকিৎসা"],
-  ["Devices", "যন্ত্রপাতি"],
-  ["Personal care", "ব্যক্তিগত যত্ন"],
-  ["Hygiene", "স্বাস্থ্যবিধি"],
-  ["Daily living", "দৈনন্দিন ব্যবহার"],
-];
+﻿import { reactive, watch } from "vue";
+import medicines from "./products.json";
+export const groups = reactive(
+  JSON.parse(localStorage.getItem("pc-groups") || "null") || [
+    ["Medicines", "ওষুধ"],
+    ["First aid", "প্রাথমিক চিকিৎসা"],
+    ["Devices", "যন্ত্রপাতি"],
+    ["Personal care", "ব্যক্তিগত যত্ন"],
+    ["Hygiene", "স্বাস্থ্যবিধি"],
+    ["Daily living", "দৈনন্দিন ব্যবহার"],
+  ],
+);
+watch(groups, () => localStorage.setItem("pc-groups", JSON.stringify(groups)), {
+  deep: true,
+});
 const extras = [
   ["Digital thermometer", "ডিজিটাল থার্মোমিটার", 2, 320, "Thermometer"],
   ["Gauze roll", "গজ ব্যান্ডেজ", 1, 55, "Bandage"],
@@ -40,4 +46,3 @@ export const seed = [
     stock: 24,
   })),
 ];
-

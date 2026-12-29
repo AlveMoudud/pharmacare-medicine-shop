@@ -1,8 +1,8 @@
 ﻿import { defineStore } from "pinia";
 import { ref, computed, watch } from "vue";
-import {db,products} from './ledger'
-export {products} from './ledger'
-export {groups} from './catalog'
+import { db, products } from "./ledger";
+export { products } from "./ledger";
+export { groups } from "./catalog";
 function saved(key, initial) {
   let value = initial;
   try {
@@ -24,9 +24,9 @@ export const useShop = defineStore("shop", () => {
   const cart = saved("pc-cart", {}),
     wishes = saved("pc-wishes", []),
     bn = saved("pc-bn", false),
-    orders = computed(()=>db.orders.filter(o=>!o.pos && !o.hidden));
+    orders = computed(() => db.orders.filter((o) => !o.pos && !o.hidden));
   const t = (a, b) => (bn.value ? b : a);
-  const name = (p) => t(p.name, p.bn||p.name);
+  const name = (p) => t(p.name, p.bn || p.name);
   const lines = computed(() => products.filter((p) => cart.value[p.id]));
   const count = computed(() =>
     lines.value.reduce((a, p) => a + cart.value[p.id], 0),
@@ -46,7 +46,8 @@ export const useShop = defineStore("shop", () => {
   function change(p, n) {
     const old = cart.value[p.id] || 0;
     cart.value[p.id] = Math.min(p.stock, Math.max(0, old + n));
-    if (!p.stock) return notify("Out of stock"); if (n > 0 && !drawer.value) notify(t("Added to cart", "কার্টে যোগ হয়েছে"));
+    if (!p.stock) return notify("Out of stock");
+    if (n > 0 && !drawer.value) notify(t("Added to cart", "কার্টে যোগ হয়েছে"));
   }
   function wish(id) {
     if (wishes.value.includes(id))
