@@ -16,6 +16,8 @@ import {
   check,
   money,
 } from "./ledger";
+import Account from './Account.vue';import Inbox from './Inbox.vue';import Support from './Support.vue'
+import {taxOn} from './ledger'
 import Receipt from "./Receipt.vue";
 defineProps({ page: String });
 const s = useShop(),
@@ -33,8 +35,8 @@ const s = useShop(),
 const profile = db.profile;
 const rx = computed(() => products.filter((p) => p.rx && p.active && p.online));
 const pid = ref(rx.value.find((p) => s.cart[p.id])?.id || rx.value[0]?.id);
-const city = ref(true),
-  address = ref(profile.addresses[0] || "Sample address · Dhaka"),
+const city = ref(profile.city),
+  address = ref(profile.addresses[0]==="Sample address · Dhaka"||!profile.addresses.length?local("Sample address · Dhaka"):profile.addresses[0]),
   method = ref("Cash on delivery"),
   coupon = ref("");
 const fee = computed(() =>
@@ -44,7 +46,7 @@ const valid = computed(
   () => coupon.value.trim().toUpperCase() === db.settings.coupon.toUpperCase(),
 );
 const discount = computed(() =>
-  valid.value ? round((s.total * db.settings.percent) / 100) : 0,
+  round(s.total*(valid.value?db.settings.percent:s.signed&&profile.member?db.settings.member:0)/100),
 );
 const steps = [
   ["Placed", "গৃহীত"],
@@ -62,16 +64,17 @@ function act(fn) {
     error.value = e.message;
   }
 }
+const failed=ref(false)
 function place() {
   check(!coupon.value || valid.value, "Invalid offer code");
-  sell(s.cart, {
+  check(!failed.value,t('Payment declined. Retry or change method.','পেমেন্ট ব্যর্থ। আবার চেষ্টা করুন বা পদ্ধতি বদলান।'));profile.city=city.value;const order=sell(s.cart, {
     fee: fee.value,
     discount: discount.value,
     method: method.value,
     customer: s.signed ? profile.name : "Guest",
     address: address.value,
   });
-  s.cart = {};
+  order.member=s.signed&&!!profile.member;order.zone=city.value?"Dhaka":"Outside Dhaka";s.cart = {};
   router.push("/tracking");
 }
 function again(o) {
@@ -134,7 +137,7 @@ function clear() {
   db.searches = [];
   profile.addresses = [];
   profile.name = "Demo customer";
-  profile.newsletter = false;
+  Object.assign(profile,{newsletter:false,sms:false,emailAlerts:false,emailVerified:false,phoneVerified:false,member:false,deletion:false,city:true});db.reminders=[];
   s.signed = false;
   s.notify("Cleared");
 }
@@ -177,7 +180,7 @@ function clear() {
           >
           <label
             >{{ t("Payment simulation", "নমুনা পেমেন্ট")
-            }}<select v-model="method">
+            }}<select v-model="method" @change="failed=false">
               <option :value="m"
                 v-for="m in [
                   'Cash on delivery',
@@ -198,12 +201,13 @@ function clear() {
           /></label>
         </div>
         <p>
-          {{ t("Shipping", "ডেলিভারি") }} {{ money(fee) }} ·
+          {{t("Tax","কর")}} {{money(taxOn(s.total-discount))}} · {{ t("Shipping", "ডেলিভারি") }} {{ money(fee) }} ·
           {{ t("Discount", "ছাড়") }} {{ money(discount) }}
         </p>
-        <button class="primary">
+        <label v-if="method!=='Cash on delivery'"><input type="checkbox" v-model="failed"/> {{t('Simulate a declined payment','ব্যর্থ পেমেন্ট দেখুন')}}</label>
+<button class="primary">
           {{ t("Place demo order", "নমুনা অর্ডার দিন") }} ·
-          {{ money(s.total + fee - discount) }}
+          {{ money(s.total + fee - discount + taxOn(s.total-discount)) }}
         </button>
         <p>
           {{
@@ -279,48 +283,8 @@ function clear() {
         <p>{{ $l(r.note) }}</p>
       </div>
     </template>
-    <template v-else-if="page === 'account' && !s.signed">
-      <h2>
-        {{ $l(mode === "login"
-            ? t("Welcome back", "স্বাগতম")
-            : t("Create a demo profile", "ডেমো প্রোফাইল খুলুন")) }}
-      </h2>
-      <p>
-        {{
-          t(
-            "One shared profile in this browser. No passwords or identity checks.",
-            "এই ব্রাউজারে একটি নমুনা প্রোফাইল। পাসওয়ার্ড লাগবে না।",
-          )
-        }}
-      </p>
-      <form
-        @submit.prevent="
-          if (alias) profile.name = alias;
-          s.signed = true;
-        "
-      >
-        <input
-          v-if="mode === 'register'"
-          v-model.trim="alias"
-          :placeholder="$l('Demo nickname')"
-          required
-        />
-        <button class="primary">
-          {{ $l(mode === "login"
-              ? t("Sign in as demo customer", "ডেমো গ্রাহক হিসেবে প্রবেশ করুন")
-              : t("Register", "নিবন্ধন")) }}
-        </button>
-      </form>
-      <button
-        class="mt-5"
-        @click="mode = mode === 'login' ? 'register' : 'login'"
-      >
-        {{ $l(mode === "login"
-            ? t("Create account", "অ্যাকাউন্ট খুলুন")
-            : t("Back to login", "ফিরে যান")) }}
-      </button>
-    </template>
-    <template v-else-if="page === 'tracking' || page === 'account'">
+    <Account v-else-if="page === 'account' && !s.signed"/>
+<template v-else-if="page === 'tracking' || page === 'account'">
       <template v-if="page === 'account'"
         ><div class="row">
           <h2>{{ $l(profile.name) }}</h2>
@@ -328,6 +292,7 @@ function clear() {
             {{ t("Sign out", "বের হন") }}
           </button>
         </div>
+        <Account/>
         <details>
           <summary>
             {{ t("Profile, addresses & alerts", "প্রোফাইল, ঠিকানা ও বার্তা") }}
@@ -356,7 +321,7 @@ function clear() {
           >{{ t("Wishlist", "পছন্দ") }} ({{ $l(s.wishes.length) }})</RouterLink
         ></template
       >
-      <h2>{{ t("Track orders", "অর্ডার দেখুন") }}</h2>
+      <Inbox/><h2>{{ t("Track orders", "অর্ডার দেখুন") }}</h2>
       <p>
         {{
           t(
@@ -399,12 +364,13 @@ function clear() {
           </button>
         </div>
         <p v-if="o.request && !o.refunded">{{ $l(o.request) }}</p>
-        <Receipt v-if="invoice === o" :order="o" />
+        <details v-if="o.paid&&!o.refunded"><summary>{{t("Repeat order reminder","পুনরায় অর্ডারের স্মারক")}}</summary><p>{{t("Local reminders only. Review each order before checkout.","শুধু স্থানীয় স্মারক। প্রতিবার অর্ডার যাচাই করুন।")}}</p><select :value="o.repeat||0" @change="o.repeat=Number($event.target.value);o.next=o.repeat?date(o.repeat):null"><option v-for="n in [0,7,14,30,60]" :value="n">{{n?$l(n)+t(' days',' দিন'):t('Off','বন্ধ')}}</option></select><p v-if="o.next">{{$l(o.next)}} <button v-if="o.next<=date()" @click="again(o);o.next=date(o.repeat)">{{t('Review cart','কার্ট দেখুন')}}</button></p></details>
+<Receipt v-if="invoice === o" :order="o" />
       </div>
     </template>
     <template v-else
       ><h2>{{ t("Help center", "সহায়তা") }}</h2>
-      <details open>
+      <Support/><details open>
         <summary>
           {{ t("Can I buy products here?", "এখানে কেনা যাবে?") }}
         </summary>

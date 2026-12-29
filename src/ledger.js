@@ -56,6 +56,12 @@ db.profile ??= {
   alerts: true,
   newsletter: false,
 };
+db.settings.tax??=0
+db.settings.member??=0
+db.profile.city??=true
+db.tickets??=[]
+db.permissions??={}
+db.reminders??=[]
 db.brands ??= [...new Set(db.catalog.map((p) => p.brand))];
 db.units ??= [...new Set(db.catalog.map((p) => p.unit))];
 db.searches ??= [];
@@ -144,6 +150,7 @@ export function transfer(b, target, n) {
   });
   audit("Stock transfer", b.id + " × " + n + " → " + target);
 }
+export const taxOn=base=>round(Math.max(0,base)*db.settings.tax/100)
 export function sell(
   cart,
   {
@@ -205,7 +212,7 @@ export function sell(
       discount <= round((gross * db.settings.limit) / 100),
     "Check cart and discount limit",
   );
-  const total = round(gross - discount + fee);
+  const tax=taxOn(gross-discount);const total = round(gross - discount + fee+tax);
   if (tender != null) check(Number(tender) >= total, "Insufficient cash");
   check(
     typeof discount === "number" &&
@@ -227,7 +234,7 @@ export function sell(
     discount,
     fee,
     total,
-    cost: round(cost),
+    tax,cost: round(cost),
     stage: pos ? 5 : 0,
     paid: pos,
     actor: pos ? role.value : "Customer",

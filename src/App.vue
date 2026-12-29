@@ -251,7 +251,8 @@ function reset() {
     </nav>
     <main class="wrap">
       <template v-if="page === 'home'">
-        <section class="hero">
+        <div class="row mb-4 flex-wrap"><label class="flex items-center gap-3"><Truck/>{{t('Deliver to','ডেলিভারি এলাকা')}}<select v-model="db.profile.city" class="py-1"><option :value="true">{{$l('Dhaka')}}</option><option :value="false">{{$l('Outside Dhaka')}}</option></select></label><span>{{s.bn?db.settings.announcementBn:db.settings.announcement}}</span></div>
+<section class="hero">
           <div>
             <small
               ><span>✦</span>

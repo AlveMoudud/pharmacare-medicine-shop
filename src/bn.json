@@ -415,5 +415,11 @@
   "Healthy": "পর্যাপ্ত",
   "Order": "অর্ডার",
   "order": "অর্ডার",
-  "PO #": "ক্রয়াদেশ #"
+  "PO #": "ক্রয়াদেশ #",
+  "Support": "সহায়তা",
+  "Tax": "কর",
+  "Transaction": "লেনদেন",
+  "Member discount": "সদস্য ছাড়",
+  "Announcement": "ঘোষণা",
+  "Profile removed": "প্রোফাইল সরানো হয়েছে"
 }

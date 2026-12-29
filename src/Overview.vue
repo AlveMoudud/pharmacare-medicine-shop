@@ -17,7 +17,7 @@ const paid=computed(()=>db.orders.filter(o=>o.paid))
 const sum=(rows,key)=>round(rows.reduce((a,b)=>a+Number(b[key]||0),0))
 const range=computed(()=>Array.from({length:period.value},(_,i)=>{
  const day=date(i+1-period.value),completed=paid.value.filter(o=>o.completed===day),sales=round(sum(completed,'total')-sum(paid.value.filter(o=>o.refunded===day),'total'))
- return {day,sales,profit:round(sales-sum(completed,'cost')-sum(db.expenses.filter(e=>e.day===day),'amount'))}
+ return {day,sales,profit:round(sales-sum(completed,'tax')+sum(paid.value.filter(o=>o.refunded===day),'tax')-sum(completed,'cost')-sum(db.expenses.filter(e=>e.day===day),'amount'))}
 }))
 const today=computed(()=>range.value.at(-1))
 const metrics=computed(()=>[

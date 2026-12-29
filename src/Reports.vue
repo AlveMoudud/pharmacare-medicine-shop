@@ -28,7 +28,7 @@ const total = (a, k) => round(a.reduce((v, x) => v + Number(x[k]), 0));
 const net = computed(() =>
   round(total(sold.value, "total") - total(returns.value, "total")),
 );
-const gross = computed(() => round(net.value - total(sold.value, "cost")));
+const tax=computed(()=>round(total(sold.value,"tax")-total(returns.value,"tax"))); const gross = computed(() => round(net.value-tax.value - total(sold.value, "cost")));
 const ledger = computed(() => [
   ["Net receipts", net.value],
   ["Gross profit", gross.value],
@@ -69,7 +69,7 @@ const reports = computed(() => {
       refund: o.refunded || "",
     }));
   return {
-    Registers: db.shifts.filter((x) => inRange(x.day)),
+    Tax:s.map(o=>({invoice:o.id,day:o.completed,tax:o.tax||0,refund:o.refunded||""})),Registers: db.shifts.filter((x) => inRange(x.day)),
     Sales: orders(s),
     Daily: aggregate(
       s,

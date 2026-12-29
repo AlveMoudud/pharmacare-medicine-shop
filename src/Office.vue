@@ -50,7 +50,7 @@ function attendance(r) {
 function configure() {
   const s = settings.value;
   check(
-    s.percent <= s.limit && s.limit <= 100 && s.coupon.trim(),
+    s.member<=s.limit && s.percent <= s.limit && s.limit <= 100 && s.coupon.trim(),
     "Check coupon code and discount cap",
   );
   Object.assign(db.settings, s);
@@ -313,6 +313,8 @@ function configure() {
           outside: "Outside Dhaka fee",
         }[k]) }}<input v-model="settings[k]" type="number" min="0" required
     /></label>
-    <button class="primary">{{ $l("Save settings") }}</button>
+    <label>{{$l("Tax")}} %<input type="number" step=".01" min="0" max="100" required v-model="settings.tax"/></label><label>{{$l("Member discount")}} %<input type="number" min="0" :max="settings.limit" required v-model="settings.member"/></label>
+<label>{{$l("Announcement")}} (EN)<input v-model.trim="settings.announcement" maxlength="75"/></label><label>{{$l("Announcement")}} (বাংলা)<input v-model.trim="settings.announcementBn" maxlength="75"/></label>
+<button class="primary">{{ $l("Save settings") }}</button>
   </form>
 </template>

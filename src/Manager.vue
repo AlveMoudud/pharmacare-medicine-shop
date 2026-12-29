@@ -45,7 +45,7 @@ import "./manager.css";
 import { rights, allowed, refund, readFile, exportFile } from "./operations";
 import Review from "./Review.vue";
 import CatalogTools from "./CatalogTools.vue";
-import Overview from "./Overview.vue";import Office from "./Office.vue";
+import {taxOn} from "./ledger";import Support from './Support.vue';import Overview from "./Overview.vue";import Office from "./Office.vue";
 import {
   Users,
   Truck,
@@ -71,7 +71,7 @@ const pages = [
   ["reports", "Reports", ChartColumn],
   ["team", "Employees", Users],
   ["customers", "Customers", Contact],
-  ["settings", "Settings", SlidersHorizontal],
+  ["support","Support",Contact],["settings", "Settings", SlidersHorizontal],
   ["alerts", "Alerts", Bell],
   ["activity", "Activity log", History],
 ];
@@ -234,13 +234,13 @@ function receive() {
   batch.value = null;
 }
 const lines = computed(() => products.filter((p) => cart.value[p.id]));
-const total = computed(() =>
+const base = computed(() =>
   round(
     lines.value.reduce((n, p) => n + p.price * cart.value[p.id], 0) -
       discount.value,
   ),
 );
-function add(p, n = 1) {
+const total=computed(()=>round(base.value+taxOn(base.value)));function add(p, n = 1) {
   check(p && p.active, "No matching product");
   const count = (cart.value[p.id] || 0) + n;
   check(count <= p.stock, "Not enough stock");
@@ -365,7 +365,7 @@ function closeTill() {
           /></RouterLink>
           <p v-if="!alerts.length">{{ $l("Nothing pending for this role.") }}</p>
         </section>
-        <CatalogTools v-if="page === 'catalog'" :run="run" /><Review
+        <Support v-if="page==='support'" staff/><CatalogTools v-if="page === 'catalog'" :run="run" /><Review
           v-if="page === 'scripts'"
         /><Office
           v-if="
@@ -715,7 +715,7 @@ function closeTill() {
               <label v-if="method === 'Cash'"
                 >{{ $l("Cash received") }}<input type="number" v-model="cash" min="0"
               /></label>
-              <p v-if="cash && method === 'Cash'"> {{ $l("Change") }} {{ money(Math.max(0, cash - total)) }}
+              <p>{{$l('Tax')}} {{money(taxOn(base))}}</p><p v-if="cash && method === 'Cash'"> {{ $l("Change") }} {{ money(Math.max(0, cash - total)) }}
               </p>
               <button
                 class="primary w-full mt-4"
