@@ -1,73 +1,386 @@
 ﻿<script setup>
-import { computed, reactive, ref } from 'vue'
-import products from './products.json'
-
-const query = ref('')
-const category = ref('All forms')
-const categories = ['All forms', ...new Set(products.map(p => p.type))]
-const results = computed(() => products.filter(p =>
-  (category.value === categories[0] || category.value === p.type) &&
-  [p.name, p.brand, p.type].join(' ').toLowerCase().includes(query.value.trim().toLowerCase())
-))
-
-const dialog = ref(null)
-const cart = reactive({})
-const lines = computed(() => products.filter(p => cart[p.id]))
-const count = computed(() => lines.value.reduce((sum, p) => sum + cart[p.id], 0))
-const total = computed(() => lines.value.reduce((sum, p) => sum + cart[p.id] * p.price, 0))
-
-function change(p, amount) {
-  cart[p.id] = Math.max(0, Math.min(p.stock, (cart[p.id] || 0) + amount))
+import { ref, computed, watch, onMounted } from "vue";
+import { useRouter, useRoute } from "vue-router";
+import {
+  Pill,
+  Bandage,
+  Activity,
+  Droplets,
+  Sparkles,
+  Box,
+  ShoppingBag,
+  Globe,
+  Headphones,
+  Search,
+  Heart,
+  UserRound,
+  ArrowRight,
+  FileUp,
+  Truck,
+  House,
+  Grid2X2,
+  X,
+  Plus,
+  Minus,
+  Trash2,
+} from "lucide-vue-next";
+import { useShop, groups, products } from "./shop";
+import Product from "./Product.vue";
+import Services from "./Services.vue";
+const s = useShop(),
+  t = s.t,
+  route = useRoute(),
+  router = useRouter();
+watch(
+  () => s.bn,
+  (b) => (document.documentElement.lang = b ? "bn" : "en"),
+  { immediate: true },
+);
+const page = computed(() => route.params.page || "home");
+const current = computed(() =>
+  products.find((p) => p.id === Number(route.params.id)),
+);
+const icons = [Pill, Bandage, Activity, Droplets, Sparkles, Box];
+const brands = [...new Set(products.map((p) => p.brand))];
+const q = ref(""),
+  focused = ref(false),
+  sort = ref(""),
+  brand = ref(""),
+  group = ref(""),
+  form = ref(""),
+  loading = ref(true),
+  dialog = ref();
+onMounted(() => {
+  setTimeout(() => (loading.value = false), 250);
+});
+watch(
+  () => route.fullPath,
+  () => {
+    s.drawer = false;
+    focused.value = false;
+    q.value = route.query.q || "";
+    group.value = route.query.category ?? "";
+    brand.value = route.query.brand || "";
+    form.value = sort.value = "";
+  },
+  { immediate: true },
+);
+watch(
+  () => s.drawer,
+  (v) => (v ? dialog.value.showModal() : dialog.value.close()),
+);
+const matches = computed(() =>
+  products.filter((p) =>
+    [p.name, p.bn, p.brand, p.type, ...groups[p.group]]
+      .join(" ")
+      .toLowerCase()
+      .includes(q.value.trim().toLowerCase()),
+  ),
+);
+const list = computed(() => {
+  if (page.value === "wishlist")
+    return products.filter((p) => s.wishes.includes(p.id));
+  const items = matches.value.filter(
+    (p) =>
+      (group.value === "" || p.group == group.value) &&
+      (!brand.value || p.brand === brand.value) &&
+      (!form.value || p.type === form.value),
+  );
+  return sort.value
+    ? items.sort((a, b) =>
+        sort.value === "az"
+          ? s.name(a).localeCompare(s.name(b))
+          : (a.price - b.price) * Number(sort.value),
+      )
+    : items;
+});
+function search() {
+  focused.value = false;
+  router.push({ path: "/shop", query: { q: q.value.trim() } });
+}
+function reset() {
+  q.value = group.value = brand.value = form.value = sort.value = "";
+  router.push("/shop");
 }
 </script>
-
 <template>
-  <header>
-    <strong><i aria-hidden="true">✚</i> PharmaCare</strong>
-    <button @click="dialog.showModal()">Cart · {{ count }}</button>
-  </header>
-  <main>
-    <section>
-      <div>
-        <small>MEDICINE SHOP</small>
-        <h1>Find your medicine</h1>
+  <div class="strip">
+    <div class="wrap row">
+      <span
+        ><Truck />{{
+          t("Demo storefront · No real orders", "নমুনা দোকান · বাস্তব অর্ডার নয়")
+        }}</span
+      >
+      <div class="flex gap-5">
+        <RouterLink class="desktop" to="/tracking">{{
+          t("Track order", "অর্ডার দেখুন")
+        }}</RouterLink
+        ><button @click="s.bn = !s.bn">
+          <Globe />{{ s.bn ? "English" : "বাংলা" }}
+        </button>
       </div>
-      <input v-model="query" type="search" aria-label="Search medicines" placeholder="Search by medicine or manufacturer">
-    </section>
-    <nav aria-label="Medicine forms">
-      <button v-for="type in categories" :key="type" :aria-pressed="category === type"
-        @click="category = type">{{ type }}</button>
-    </nav>
-    <p v-if="!results.length">No matches. Try a different name or form.</p>
-    <div class="grid">
-      <article v-for="p in results" :key="p.id">
-        <div class="art" aria-hidden="true">
-          <div class="box">✚ {{ p.name.split(' ')[0] }}<span>{{ p.type }}</span></div>
-        </div>
-        <small>{{ p.type }}</small>
-        <h2>{{ p.name }}</h2>
-        <p>{{ p.brand }}</p>
-        <footer>
-          <b>৳{{ p.price }}</b>
-          <button :disabled="cart[p.id] === p.stock" @click="change(p, 1)">
-            {{ cart[p.id] ? 'Added (' + cart[p.id] + ')' : '+ Add' }}
-          </button>
-        </footer>
-      </article>
     </div>
-  </main>
-  <dialog ref="dialog" aria-label="Shopping cart">
-    <footer><h2>Your cart</h2><button @click="dialog.close()">Close</button></footer>
-    <p v-if="!count">Your cart is empty.</p>
-    <footer v-for="p in lines" :key="p.id">
-      <div>{{ p.name }}<br>৳{{ p.price * cart[p.id] }}</div>
-      <div class="controls">
-        <button :aria-label="'Remove one ' + p.name" @click="change(p, -1)">−</button>
-        {{ cart[p.id] }}
-        <button :aria-label="'Add one ' + p.name" :disabled="cart[p.id] === p.stock" @click="change(p, 1)">+</button>
+  </div>
+  <header>
+    <div class="wrap row">
+      <RouterLink class="logo" to="/"><i>+</i>Pharma<em>Care</em></RouterLink>
+      <form class="search" @submit.prevent="search">
+        <Search /><input
+          v-model="q"
+          type="search"
+          @focus="focused = true"
+          @blur="focused = false"
+          @keydown.esc="focused = false"
+          :placeholder="
+            t(
+              'Search medicines, brands and healthcare products',
+              'ওষুধ, ব্র্যান্ড ও পণ্য খুঁজুন',
+            )
+          "
+          aria-label="Search"
+        /><button aria-label="Submit search"><ArrowRight /></button>
+        <div v-if="focused && q.trim()" class="suggest">
+          <RouterLink
+            @pointerdown.prevent
+            @click="focused = false"
+            v-for="p in matches.slice(0, 5)"
+            :key="p.id"
+            :to="'/product/' + p.id"
+            >{{ s.name(p) }} · ৳{{ p.price }}</RouterLink
+          >
+          <p v-if="!matches.length">{{ t("No matches", "কিছু পাওয়া যায়নি") }}</p>
+        </div>
+      </form>
+      <RouterLink aria-label="Wishlist" class="desktop" to="/wishlist"
+        ><Heart />{{ s.wishes.length || "" }}</RouterLink
+      >
+      <RouterLink class="desktop" to="/account"
+        ><UserRound />{{ t("Account", "অ্যাকাউন্ট") }}</RouterLink
+      >
+      <button class="primary" @click="s.drawer = true">
+        <ShoppingBag />{{ t("Cart", "কার্ট") }} <strong>{{ s.count }}</strong>
+      </button>
+    </div>
+  </header>
+  <nav class="wrap desktop">
+    <RouterLink to="/"><House />{{ t("Home", "হোম") }}</RouterLink
+    ><RouterLink to="/shop"
+      ><Grid2X2 />{{ t("All products", "সব পণ্য") }}</RouterLink
+    ><RouterLink to="/shop?category=0">{{ t("Medicines", "ওষুধ") }}</RouterLink
+    ><RouterLink to="/prescription"
+      ><FileUp />{{ t("Upload prescription", "প্রেসক্রিপশন দিন") }}</RouterLink
+    ><RouterLink class="ml-auto" to="/help"
+      ><Headphones />{{ t("Help center", "সহায়তা") }}</RouterLink
+    >
+  </nav>
+  <main class="wrap">
+    <template v-if="page === 'home'">
+      <section class="hero">
+        <div>
+          <small
+            ><span>✦</span>
+            {{ t("YOUR ONLINE PHARMACY", "আপনার অনলাইন ফার্মেসি") }}</small
+          >
+          <h1>
+            {{ t("Everyday health,", "প্রতিদিনের স্বাস্থ্য,") }}<br /><em>{{
+              t("made simple.", "আরও সহজ।")
+            }}</em>
+          </h1>
+          <p>
+            {{
+              t(
+                "Find medicines, personal care and everyday essentials in one place.",
+                "ওষুধ, ব্যক্তিগত যত্ন ও নিত্যপ্রয়োজনীয় পণ্য এক জায়গায়।",
+              )
+            }}
+          </p>
+          <div class="flex gap-3 flex-wrap">
+            <RouterLink class="primary" to="/shop"
+              >{{ t("Shop now", "কেনাকাটা করুন") }}<ArrowRight /></RouterLink
+            ><RouterLink class="outline" to="/prescription"
+              ><FileUp />{{
+                t("Upload prescription", "প্রেসক্রিপশন দিন")
+              }}</RouterLink
+            >
+          </div>
+        </div>
+      </section>
+      <div class="row heading">
+        <h2>{{ t("Shop by category", "বিভাগ অনুযায়ী কিনুন") }}</h2>
+        <RouterLink to="/shop"
+          >{{ t("View all", "সব দেখুন") }} <ArrowRight
+        /></RouterLink>
       </div>
-    </footer>
-    <h3>Total ৳{{ total }}</h3>
-    <p>Demo only. Orders cannot be placed.</p>
+      <div class="categories">
+        <RouterLink
+          v-for="(g, i) in groups"
+          :key="i"
+          :to="'/shop?category=' + i"
+          ><i><component :is="icons[i]" /></i>{{ t(...g) }}</RouterLink
+        >
+      </div>
+      <template
+        v-for="(set, i) in [products.slice(0, 4), products.slice(8, 12)]"
+        :key="i"
+      >
+        <div class="row heading">
+          <h2>
+            {{
+              i
+                ? t("Popular healthcare", "জনপ্রিয় স্বাস্থ্যপণ্য")
+                : t("Featured medicines", "নির্বাচিত ওষুধ")
+            }}
+          </h2>
+          <RouterLink :to="i ? '/shop' : '/shop?category=0'"
+            >{{ t("View all", "সব দেখুন") }}<ArrowRight
+          /></RouterLink>
+        </div>
+        <div class="cards">
+          <template v-if="loading"
+            ><div
+              v-for="n in 4"
+              :key="n"
+              class="animate-pulse bg-emerald-50 rounded-xl h-64"
+            ></div></template
+          ><Product v-else v-for="p in set" :key="p.id" :p="p" />
+        </div>
+      </template>
+      <h2 class="heading">
+        {{ t("Shop by manufacturer", "প্রস্তুতকারক অনুযায়ী কিনুন") }}
+      </h2>
+      <div class="flex flex-wrap gap-3">
+        <RouterLink
+          class="outline grow justify-center"
+          v-for="b in brands"
+          :key="b"
+          :to="{ path: '/shop', query: { brand: b } }"
+          >{{ b }}</RouterLink
+        >
+      </div>
+    </template>
+    <template v-else-if="['shop', 'wishlist'].includes(page)">
+      <h2 class="heading">
+        {{
+          page === "shop"
+            ? t("All products", "সব পণ্য")
+            : t("Wishlist", "পছন্দের তালিকা")
+        }}
+        ({{ list.length }})
+      </h2>
+      <div v-if="page === 'shop'" class="filters">
+        <select v-model="group" aria-label="Category">
+          <option value="">{{ t("All categories", "সব বিভাগ") }}</option>
+          <option v-for="(g, i) in groups" :key="i" :value="String(i)">
+            {{ t(...g) }}
+          </option>
+        </select>
+        <select v-model="brand" aria-label="Manufacturer">
+          <option value="">{{ t("All brands", "সব ব্র্যান্ড") }}</option>
+          <option v-for="b in brands" :key="b">{{ b }}</option>
+        </select>
+        <select v-model="form" aria-label="Type">
+          <option value="">{{ t("All types", "সব ধরন") }}</option>
+          <option v-for="f in new Set(products.map((p) => p.type))" :key="f">
+            {{ f }}
+          </option>
+        </select>
+        <select v-model="sort" aria-label="Sort">
+          <option value="">{{ t("Featured", "নির্বাচিত") }}</option>
+          <option value="1">{{ t("Lowest price", "কম দাম") }}</option>
+          <option value="-1">{{ t("Highest price", "বেশি দাম") }}</option>
+          <option value="az">A–Z</option></select
+        ><button @click="reset">{{ t("Clear filters", "ফিল্টার মুছুন") }}</button>
+      </div>
+      <div class="cards"><Product v-for="p in list" :key="p.id" :p="p" /></div>
+      <button class="outline" v-if="!list.length" @click="reset">
+        {{ t("Browse all products", "সব পণ্য দেখুন") }}
+      </button>
+    </template>
+    <Product v-else-if="page === 'product' && current" :p="current" detail />
+    <Services v-else :key="page" :page="page" />
+    <section class="support row">
+      <div>
+        <h3>
+          {{ t("Need help with your order?", "অর্ডার নিয়ে সাহায্য দরকার?") }}
+        </h3>
+        <p>
+          {{
+            t(
+              "Explore answers about shopping and delivery.",
+              "কেনাকাটা ও ডেলিভারি সম্পর্কে জানুন।",
+            )
+          }}
+        </p>
+      </div>
+      <RouterLink class="outline" to="/help"
+        ><Headphones />{{ t("Help center", "সহায়তা") }}</RouterLink
+      >
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="row flex-wrap">
+        <b>© PharmaCare</b
+        ><RouterLink to="/tracking">{{
+          t("Track order", "অর্ডার দেখুন")
+        }}</RouterLink
+        ><RouterLink to="/account">{{ t("Account", "অ্যাকাউন্ট") }}</RouterLink
+        ><RouterLink to="/admin">{{
+          t("Demo admin", "ডেমো অ্যাডমিন")
+        }}</RouterLink>
+      </div>
+      <p>
+        {{
+          t(
+            "Demo only. Packaging images are illustrations. Prices and availability are examples.",
+            "শুধু নমুনা। পণ্যের ছবি, দাম ও মজুত উদাহরণ হিসেবে দেখানো হয়েছে।",
+          )
+        }}
+      </p>
+    </div>
+  </footer>
+  <div class="mobile">
+    <RouterLink to="/"><House />{{ t("Home", "হোম") }}</RouterLink
+    ><RouterLink to="/shop"><Grid2X2 />{{ t("Shop", "দোকান") }}</RouterLink
+    ><RouterLink to="/wishlist"><Heart />{{ t("Saved", "পছন্দ") }}</RouterLink
+    ><RouterLink to="/account"
+      ><UserRound />{{ t("Account", "অ্যাকাউন্ট") }}</RouterLink
+    >
+  </div>
+  <dialog ref="dialog" @close="s.drawer = false" @click.self="s.drawer = false">
+    <div class="p-6 min-h-full">
+      <div class="row">
+        <h2>{{ t("Your cart", "কার্ট") }} ({{ s.count }})</h2>
+        <button aria-label="Close" @click="s.drawer = false"><X /></button>
+      </div>
+      <div class="line row" v-for="p in s.lines" :key="p.id">
+        <div>
+          {{ s.name(p) }}
+          <p>৳{{ s.cart[p.id] * p.price }}</p>
+        </div>
+        <div class="qty">
+          <button aria-label="Decrease" @click="s.change(p, -1)">
+            <Minus /></button
+          >{{ s.cart[p.id]
+          }}<button
+            aria-label="Increase"
+            :disabled="s.cart[p.id] >= p.stock"
+            @click="s.change(p, 1)"
+          >
+            <Plus />
+          </button>
+        </div>
+        <button aria-label="Remove" @click="s.cart[p.id] = 0">
+          <Trash2 />
+        </button>
+      </div>
+      <template v-if="s.count"
+        ><h3 class="my-6">{{ t("Subtotal", "মোট") }} · ৳{{ s.total }}</h3>
+        <RouterLink @click="s.drawer = false" class="primary" to="/checkout"
+          >{{ t("Checkout", "চেকআউট") }}<ArrowRight /></RouterLink
+      ></template>
+      <p v-else>{{ t("Your cart is empty", "কার্ট খালি") }}</p>
+    </div>
   </dialog>
+  <div role="status" v-if="s.message" class="toast">{{ s.message }}</div>
 </template>

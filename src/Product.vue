@@ -1,0 +1,66 @@
+﻿<script setup>
+import { Heart, Plus, Minus } from "lucide-vue-next";
+import { useShop } from "./shop";
+defineProps({ p: Object, detail: Boolean });
+const s = useShop(),
+  t = s.t;
+</script>
+<template>
+  <article :class="{ detail }">
+    <RouterLink :to="'/product/' + p.id" :aria-label="s.name(p)" class="photo"
+      ><div
+        :style="{
+          backgroundPosition:
+            (((p.id - 1) % 4) * 100) / 3 +
+            '% ' +
+            (Math.floor((p.id - 1) / 4) * 100) / 3 +
+            '%',
+        }"
+      ></div
+    ></RouterLink>
+    <button
+      class="heart"
+      :aria-label="t('Wishlist', 'পছন্দ')"
+      :aria-pressed="s.wishes.includes(p.id)"
+      @click="s.wish(p.id)"
+    >
+      <Heart :fill="s.wishes.includes(p.id) ? 'currentColor' : 'none'" />
+    </button>
+    <div class="info">
+      <small>{{ p.brand }}</small>
+      <RouterLink :to="'/product/' + p.id"
+        ><h3>{{ s.name(p) }}</h3></RouterLink
+      >
+      <p v-if="detail">
+        {{ p.type }} · {{ p.stock }}
+        {{ t("units available in this demo", "টি নমুনা মজুত") }}<br />{{
+          t(
+            "Illustrative packaging. Check the actual product label before use.",
+            "ছবিটি নমুনা। ব্যবহারের আগে আসল পণ্যের লেবেল দেখুন।",
+          )
+        }}
+      </p>
+      <small class="green">● {{ t("In stock", "মজুত আছে") }}</small>
+      <div class="row mt-3">
+        <b
+          >৳{{ p.price }} <small>/ {{ t("unit", "একক") }}</small></b
+        >
+        <div v-if="s.cart[p.id]" class="qty">
+          <button aria-label="Decrease" @click="s.change(p, -1)">
+            <Minus /></button
+          >{{ s.cart[p.id]
+          }}<button
+            aria-label="Increase"
+            :disabled="s.cart[p.id] >= p.stock"
+            @click="s.change(p, 1)"
+          >
+            <Plus />
+          </button>
+        </div>
+        <button v-else class="add" @click="s.change(p, 1)">
+          <Plus />{{ t("Add", "যোগ") }}
+        </button>
+      </div>
+    </div>
+  </article>
+</template>
