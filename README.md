@@ -1,58 +1,9 @@
-# PharmaCare Unified Project
+# PharmaCare
 
-## Overview
-This project merges:
-1. Authentication & User Profile System
-2. Medicine E-Commerce System
-3. Admin Management Dashboard
+Vue 3 frontend demo. Use Node 24, run npm ci, then npm run dev.
+Run npm run build for a production bundle in dist.
 
-## Final Architecture
-
-- app/controllers
-- app/models
-- app/views
-- core
-- config
-- database
-- public
-
-## Features
-- User Registration/Login
-- Medicine Browsing
-- Cart & Checkout
-- Order Management
-- Admin Dashboard
-- Category Management
-- API Controllers
-
-## Setup
-
-### Requirements
-- PHP 8+
-- MySQL
-- Apache / XAMPP
-
-### Database
-Import:
-- database/schema.sql
-- config/schema.sql
-
-Update:
-config/database.php
-
-### Run
-Place project inside:
-htdocs/Merged_PharmaCare_Project
-
-Open:
-http://localhost/Merged_PharmaCare_Project
-
-## Merge Strategy
-- Authentication system integrated into app/controllers/auth
-- Shopping module integrated into app/controllers/shop
-- Admin system integrated into app/controllers/admin
-- Shared configs moved into config/
-- Shared assets moved into public/
-
-## Notes
-Some duplicated model names (Medicine, User, Category) were separated into module-specific folders to avoid collisions.
+The eight sample products in src/products.json come from the original SQL seed data.
+Search and filter the catalog and adjust quantities in the cart. Refreshing clears the cart.
+There is no server, login, admin panel, checkout or payment processing.
+The original PHP application remains on main.

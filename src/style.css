@@ -1,0 +1,32 @@
+* { box-sizing: border-box }
+body { margin: auto; max-width: 1230px; padding: 0 4% 50px; font: 16px "Segoe UI", sans-serif; color: #14363a; background: #f7faf9 }
+header, section, footer, .controls { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+header { height: 86px; font-size: 23px; letter-spacing: -1px }
+i { font-style: normal; color: #008574 }
+button, input { font-family: inherit; font-size: 14px; font-weight: 600; border: 0; border-radius: 24px; padding: 11px 19px }
+button { background: #006c60; color: white; cursor: pointer }
+button:hover { filter: brightness(.9) }
+button:disabled { opacity: .55 }
+section { background: #103f42; color: white; padding: 36px 4%; border-radius: 22px; flex-wrap: wrap }
+section small { color: #89eed0; letter-spacing: 2px }
+h1 { margin: 6px 0; font-size: clamp(28px, 4vw, 44px); letter-spacing: -1.5px }
+input { width: min(100%, 390px); padding: 17px 21px; font-weight: 400 }
+nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 }
+nav button[aria-pressed=false] { background: white; color: #355456; box-shadow: inset 0 0 0 1px #dbe6e3 }
+.grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,235px),1fr)); gap: 18px }
+article, dialog { border: 1px solid #dfeae7; padding: 16px; background: white; border-radius: 18px; color: inherit }
+article { --ink: #007868; --wash: #e2f5ee; max-width: 380px }
+article:nth-child(4n+2) { --ink: #375e9b; --wash: #e8effa }
+article:nth-child(4n+3) { --ink: #ae502d; --wash: #fff0de }
+article:nth-child(4n) { --ink: #755495; --wash: #f3ecfa }
+.art { display: grid; place-items: center; background: var(--wash); height: 142px; border-radius: 12px; margin-bottom: 16px }
+.box { background: white; color: var(--ink); font-size: 17px; font-weight: bold; padding-top: 11px; text-indent: 11px; width: 132px; transform: rotate(-10deg) skew(-5deg); box-shadow: -6px 5px var(--ink), -9px 15px 15px #1233 }
+span { display: block; margin-top: 10px; background: var(--ink); color: white; font-size: 10px; padding: 5px 0 }
+small { color: var(--ink); font-weight: 700 }
+h2 { margin: 5px 0; font-size: 19px }
+p { color: #587072; margin: 0 0 18px; font-size: 14px }
+b { font-size: 21px }
+dialog { width: min(94%,450px); padding: 24px }
+dialog::backdrop { background: #102e3266 }
+dialog footer { padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid #dde9e6 }
+.controls button { padding: 8px 12px }
