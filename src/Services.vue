@@ -1,4 +1,5 @@
 ﻿<script setup>
+import {ask,confirmAction,bengali,local} from './locale'
 import { ref, computed, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import { useShop, products } from "./shop";
@@ -121,7 +122,7 @@ function submit() {
 }
 function clear() {
   if (
-    !confirm(
+    !confirmAction(
       "Clear saved shopping preferences and hide closed orders? Stock and accounting records remain.",
     )
   )
@@ -143,12 +144,12 @@ function clear() {
     <small>{{
       t("BROWSER DEMO · USE FICTIONAL DATA ONLY", "ডেমো · শুধু কাল্পনিক তথ্য দিন")
     }}</small>
-    <p role="alert" v-if="error" class="text-red-700">{{ error }}</p>
+    <p role="alert" v-if="error" class="text-red-700">{{ $l(error) }}</p>
     <template v-if="page === 'checkout'">
       <h2>{{ t("Review your order", "অর্ডার যাচাই করুন") }}</h2>
       <form v-if="s.count" @submit.prevent="act(place)">
         <div class="line row" v-for="p in s.lines" :key="p.id">
-          {{ s.name(p) }} × {{ s.cart[p.id] }}
+          {{ s.name(p) }} × {{ $l(s.cart[p.id]) }}
           <b>{{ money(p.price * s.cart[p.id]) }}</b>
         </div>
         <RouterLink v-if="s.lines.some((p) => p.rx)" to="/prescription">{{
@@ -171,13 +172,13 @@ function clear() {
               v-model.trim="address"
               required
             /><datalist id="addresses">
-              <option v-for="a in profile.addresses">{{ a }}</option>
+              <option :value="a" v-for="a in profile.addresses">{{ $l(a) }}</option>
             </datalist></label
           >
           <label
             >{{ t("Payment simulation", "নমুনা পেমেন্ট")
             }}<select v-model="method">
-              <option
+              <option :value="m"
                 v-for="m in [
                   'Cash on delivery',
                   'bKash',
@@ -187,7 +188,7 @@ function clear() {
                   'Bank transfer',
                 ]"
               >
-                {{ m }}
+                {{ $l(m) }}
               </option>
             </select></label
           >
@@ -254,13 +255,13 @@ function clear() {
           ><img
             v-if="!pdf"
             :src="preview"
-            alt="Sample preview"
+            :alt="$l('Sample preview')"
             class="max-h-64"
           /><a v-else :href="preview" target="_blank" rel="noopener"
-            >Preview PDF</a
+            >{{ $l("Preview PDF") }}</a
           >
           <div class="flex gap-4 my-4">
-            <button type="button" @click="release">Remove</button
+            <button type="button" @click="release">{{ $l("Remove") }}</button
             ><button class="primary">
               {{ t("Submit for demo review", "নমুনা জমা দিন") }}
             </button>
@@ -273,18 +274,16 @@ function clear() {
         }}</RouterLink>
       </p>
       <div class="line" v-for="r in db.scripts">
-        #{{ r.id }} · {{ s.name(find(r.pid)) }} × {{ r.qty }} ·
-        {{ r.used ? "Used" : r.day !== date() ? "Expired" : r.state }}
-        <p>{{ r.note }}</p>
+        #{{ $l(r.id) }} · {{ s.name(find(r.pid)) }} × {{ $l(r.qty) }} ·
+        {{ $l(r.used ? "Used" : r.day !== date() ? "Expired" : r.state) }}
+        <p>{{ $l(r.note) }}</p>
       </div>
     </template>
     <template v-else-if="page === 'account' && !s.signed">
       <h2>
-        {{
-          mode === "login"
+        {{ $l(mode === "login"
             ? t("Welcome back", "স্বাগতম")
-            : t("Create a demo profile", "ডেমো প্রোফাইল খুলুন")
-        }}
+            : t("Create a demo profile", "ডেমো প্রোফাইল খুলুন")) }}
       </h2>
       <p>
         {{
@@ -303,32 +302,28 @@ function clear() {
         <input
           v-if="mode === 'register'"
           v-model.trim="alias"
-          placeholder="Demo nickname"
+          :placeholder="$l('Demo nickname')"
           required
         />
         <button class="primary">
-          {{
-            mode === "login"
+          {{ $l(mode === "login"
               ? t("Sign in as demo customer", "ডেমো গ্রাহক হিসেবে প্রবেশ করুন")
-              : t("Register", "নিবন্ধন")
-          }}
+              : t("Register", "নিবন্ধন")) }}
         </button>
       </form>
       <button
         class="mt-5"
         @click="mode = mode === 'login' ? 'register' : 'login'"
       >
-        {{
-          mode === "login"
+        {{ $l(mode === "login"
             ? t("Create account", "অ্যাকাউন্ট খুলুন")
-            : t("Back to login", "ফিরে যান")
-        }}
+            : t("Back to login", "ফিরে যান")) }}
       </button>
     </template>
     <template v-else-if="page === 'tracking' || page === 'account'">
       <template v-if="page === 'account'"
         ><div class="row">
-          <h2>{{ profile.name }}</h2>
+          <h2>{{ $l(profile.name) }}</h2>
           <button @click="s.signed = false">
             {{ t("Sign out", "বের হন") }}
           </button>
@@ -337,10 +332,9 @@ function clear() {
           <summary>
             {{ t("Profile, addresses & alerts", "প্রোফাইল, ঠিকানা ও বার্তা") }}
           </summary>
-          <label>Nickname<input v-model="profile.name" /></label>
+          <label>{{ $l("Nickname") }}<input v-model="profile.name" /></label>
           <div v-for="(a, i) in profile.addresses" class="row line">
-            {{ a
-            }}<button @click="profile.addresses.splice(i, 1)">Remove</button>
+            {{ $l(a) }}<button @click="profile.addresses.splice(i, 1)">{{ $l("Remove") }}</button>
           </div>
           <form
             @submit.prevent="
@@ -350,17 +344,16 @@ function clear() {
           >
             <input
               v-model.trim="newAddress"
-              placeholder="Sample address"
+              :placeholder="$l('Sample address')"
               required
-            /><button class="outline">Save address</button>
+            /><button class="outline">{{ $l("Save address") }}</button>
           </form>
           <label
-            ><input type="checkbox" v-model="profile.alerts" /> Order
-            alerts</label
-          ><button @click="clear">Clear shopping profile</button>
+            ><input type="checkbox" v-model="profile.alerts" /> {{ $l("Order alerts") }}</label
+          ><button @click="clear">{{ $l("Clear shopping profile") }}</button>
         </details>
         <RouterLink to="/wishlist"
-          >{{ t("Wishlist", "পছন্দ") }} ({{ s.wishes.length }})</RouterLink
+          >{{ t("Wishlist", "পছন্দ") }} ({{ $l(s.wishes.length) }})</RouterLink
         ></template
       >
       <h2>{{ t("Track orders", "অর্ডার দেখুন") }}</h2>
@@ -377,17 +370,15 @@ function clear() {
       }}</RouterLink>
       <div class="line" v-for="o in s.orders" :key="o.id">
         <div class="row">
-          <b>#{{ o.id }} · {{ money(o.total) }}</b
-          >{{
-            o.refunded
+          <b>#{{ $l(o.id) }} · {{ money(o.total) }}</b
+          >{{ $l(o.refunded
               ? "Refunded"
               : o.cancelled
                 ? "Cancelled"
-                : t(...steps[o.stage])
-          }}
+                : t(...steps[o.stage])) }}
         </div>
-        <p>{{ o.day }} · {{ o.method }} · {{ o.driver || "" }}</p>
-        <p v-for="i in o.items">{{ i.name }} × {{ i.n }}</p>
+        <p>{{ $l(o.day) }} · {{ $l(o.method) }} · {{ $l(o.driver || "") }}</p>
+        <p v-for="i in o.items">{{ $l(i.name) }} × {{ $l(i.n) }}</p>
         <progress v-if="!o.cancelled" :value="o.stage + 1" max="6"></progress>
         <div class="flex gap-4 flex-wrap mt-3">
           <button @click="invoice = invoice === o ? null : o">
@@ -407,7 +398,7 @@ function clear() {
             {{ t("Request return", "ফেরতের আবেদন") }}
           </button>
         </div>
-        <p v-if="o.request && !o.refunded">{{ o.request }}</p>
+        <p v-if="o.request && !o.refunded">{{ $l(o.request) }}</p>
         <Receipt v-if="invoice === o" :order="o" />
       </div>
     </template>

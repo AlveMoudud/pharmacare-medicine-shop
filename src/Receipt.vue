@@ -5,29 +5,24 @@ defineProps({ order: Object });
 <template>
   <section class="receipt">
     <div class="row">
-      <b>PharmaCare</b
-      ><button class="outline" @click="printPage">Print / PDF</button>
+      <b>{{ $l("PharmaCare") }}</b
+      ><button class="outline" @click="printPage">{{ $l("Print / PDF") }}</button>
     </div>
-    <p>Demo invoice #{{ order.id }} · {{ order.day }} · {{ order.customer }}</p>
+    <p>{{ $l("Demo invoice #") }}{{ $l(order.id) }} · {{ $l(order.day) }} · {{ $l(order.customer) }}</p>
     <div class="row line" v-for="i in order.items" :key="i.id">
-      {{ i.name }} × {{ i.n
-      }}<strong style="width: auto">{{ money(i.price * i.n) }}</strong>
+      {{ $l(i.name) }} × {{ $l(i.n) }}<strong style="width: auto">{{ money(i.price * i.n) }}</strong>
     </div>
-    <p>
-      Discount {{ money(order.discount) }} · Delivery {{ money(order.fee) }}
+    <p> {{ $l("Discount") }} {{ money(order.discount) }} {{ $l("· Delivery") }} {{ money(order.fee) }}
     </p>
-    <h3>{{ money(order.total) }} · {{ order.method }}</h3>
+    <h3>{{ money(order.total) }} · {{ $l(order.method) }}</h3>
     <p>
-      {{
-        order.refunded
+      {{ $l(order.refunded
           ? "Refunded"
           : order.cancelled
             ? "Cancelled"
             : order.paid
               ? "Paid"
-              : "Pending"
-      }}
-      · Change {{ money(order.change) }}
+              : "Pending") }} {{ $l("· Change") }} {{ money(order.change) }}
     </p>
   </section>
 </template>

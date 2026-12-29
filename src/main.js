@@ -1,3 +1,4 @@
+import {local} from './locale';import '@fontsource-variable/noto-sans-bengali';
 ﻿import { createApp } from "vue";
 import { createPinia } from "pinia";
 import { createRouter, createWebHashHistory } from "vue-router";
@@ -10,4 +11,4 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 });
 import { RouterView } from "vue-router";
-createApp(RouterView).use(createPinia()).use(router).mount("#app");
+const app=createApp(RouterView);app.config.globalProperties.$l=local;app.use(createPinia()).use(router).mount("#app");

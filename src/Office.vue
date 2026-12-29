@@ -1,4 +1,5 @@
 ﻿<script setup>
+import {ask,confirmAction,bengali,local} from './locale'
 import { computed, ref } from "vue";
 import {
   printPage as print,
@@ -64,12 +65,10 @@ function configure() {
   <template v-if="fields[key]">
     <div class="row mb-4">
       <h3>
-        {{ key === "expenses" ? "Expenses" : "Directory" }} ·
-        {{ db[key].length }}
+        {{ $l(key === "expenses" ? "Expenses" : "Directory") }} ·
+        {{ $l(db[key].length) }}
       </h3>
-      <button class="primary" @click="entry = { active: true }">
-        + Add record
-      </button>
+      <button class="primary" @click="entry = { active: true }"> {{ $l("+ Add record") }} </button>
     </div>
     <form
       v-if="entry"
@@ -82,9 +81,9 @@ function configure() {
       "
     >
       <label v-for="k in fields[key]"
-        >{{ k }}
+        >{{ $l(k) }}
         <select v-if="k === 'role'" v-model="entry[k]" required>
-          <option v-for="r in Object.keys(rights)">{{ r }}</option>
+          <option :value="r" v-for="r in Object.keys(rights)">{{ $l(r) }}</option>
         </select>
         <input
           v-else
@@ -94,44 +93,43 @@ function configure() {
           step=".01"
           required
       /></label>
-      <button class="primary">Save record</button
-      ><button type="button" @click="entry = null">Cancel</button>
+      <button class="primary">{{ $l("Save record") }}</button
+      ><button type="button" @click="entry = null">{{ $l("Cancel") }}</button>
     </form>
     <div class="tile scroll">
       <table>
         <thead>
           <tr>
-            <th v-for="k in fields[key]">{{ k.toUpperCase() }}</th>
-            <th>Date</th>
-            <th>Actions</th>
+            <th v-for="k in fields[key]">{{ $l(k.toUpperCase()) }}</th>
+            <th>{{ $l("Date") }}</th>
+            <th>{{ $l("Actions") }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="r in db[key]" :key="r.id">
-            <td v-for="k in fields[key]">{{ r[k] }}</td>
-            <td>{{ r.day }}</td>
+            <td v-for="k in fields[key]">{{ $l(r[k]) }}</td>
+            <td>{{ $l(r.day) }}</td>
             <td>
               <div class="flex gap-4">
                 <template v-if="key !== 'expenses'"
-                  ><button @click="entry = { ...r }">Edit</button
+                  ><button @click="entry = { ...r }">{{ $l("Edit") }}</button
                   ><button
                     @click="
                       r.active = !r.active;
                       audit('Status ' + r.active, r.name);
                     "
                   >
-                    {{ r.active ? "Suspend" : "Reactivate" }}
+                    {{ $l(r.active ? "Suspend" : "Reactivate") }}
                   </button></template
                 >
                 <button
                   v-if="key === 'team' && r.active"
                   @click="attendance(r)"
                 >
-                  {{ r.present ? "Clock out" : "Clock in" }}
+                  {{ $l(r.present ? "Clock out" : "Clock in") }}
                 </button>
                 <span v-if="key === 'suppliers'"
-                  >Due
-                  {{
+                  >{{ $l("Due") }} {{
                     money(
                       db.purchases
                         .filter((p) => p.supplier === r.id)
@@ -139,12 +137,12 @@ function configure() {
                     )
                   }}</span
                 >
-                <span v-if="key === 'expenses'">#{{ r.id }}</span>
+                <span v-if="key === 'expenses'">#{{ $l(r.id) }}</span>
               </div>
               <details v-if="r.times">
-                <summary>Attendance</summary>
+                <summary>{{ $l("Attendance") }}</summary>
                 <p v-for="t in r.times">
-                  {{ t.in ? "In" : "Out" }} · {{ t.time }}
+                  {{ $l(t.in ? "In" : "Out") }} · {{ $l(t.time) }}
                 </p>
               </details>
             </td>
@@ -164,60 +162,55 @@ function configure() {
         })
       "
     >
-      <h3>New purchase order</h3>
+      <h3>{{ $l("New purchase order") }}</h3>
       <RouterLink v-if="!db.suppliers.length" to="/admin/suppliers"
-        >Add supplier first →</RouterLink
+        >{{ $l("Add supplier first →") }}</RouterLink
       >
       <label
-        >Supplier<select v-model="po.supplier" required>
+        >{{ $l("Supplier") }}<select v-model="po.supplier" required>
           <option
             v-for="s in db.suppliers.filter((x) => x.active)"
             :value="s.id"
           >
-            {{ s.name }}
+            {{ $l(s.name) }}
           </option>
         </select></label
       >
       <label
-        >Product<select v-model="po.pid">
-          <option v-for="p in products" :value="p.id">{{ p.name }}</option>
+        >{{ $l("Product") }}<select v-model="po.pid">
+          <option v-for="p in products" :value="p.id">{{ $l(p.name) }}</option>
         </select></label
       >
       <label
-        >Quantity<input
+        >{{ $l("Quantity") }}<input
           type="number"
           min="1"
           v-model="po.qty"
           required /></label
       ><label
-        >Cost per unit<input
+        >{{ $l("Cost per unit") }}<input
           type="number"
           min=".01"
           step=".01"
           v-model="po.cost"
           required
       /></label>
-      <button class="primary">Create PO</button>
+      <button class="primary">{{ $l("Create PO") }}</button>
     </form>
     <section class="tile" v-for="p in db.purchases" :key="p.id">
       <div class="row">
         <h3>
-          #{{ p.id }} · {{ supplier(p.supplier) }} · {{ find(p.pid).name }}
+          #{{ $l(p.id) }} · {{ $l(supplier(p.supplier)) }} · {{ $l(find(p.pid).name) }}
         </h3>
-        <mark>{{
-          p.received === p.qty
+        <mark>{{ $l(p.received === p.qty
             ? "Received"
             : p.approved
               ? "Approved"
-              : "Awaiting approval"
-        }}</mark>
+              : "Awaiting approval") }}</mark>
       </div>
       <p>
-        {{ p.day }} · {{ p.received }} of {{ p.qty }} received ·
-        {{ p.returned }} returned · {{ money(p.cost) }} each
-      </p>
-      <p>
-        Paid {{ money(p.paid) }} · {{ due(p) < 0 ? "Supplier credit" : "Due" }}
+        {{ $l(p.day) }} · {{ $l(p.received) }} {{ $l("of") }} {{ $l(p.qty) }} {{ $l("received ·") }} {{ $l(p.returned) }} {{ $l("returned ·") }} {{ money(p.cost) }} {{ $l("each") }} </p>
+      <p> {{ $l("Paid") }} {{ money(p.paid) }} · {{ $l(due(p) < 0 ? "Supplier credit" : "Due") }}
         {{ money(Math.abs(due(p))) }}
       </p>
       <div class="toolbar">
@@ -227,24 +220,18 @@ function configure() {
             p.approved = true;
             audit('Approved PO', p.id);
           "
-        >
-          Approve order
-        </button>
+        > {{ $l("Approve order") }} </button>
         <button
           v-if="p.approved && p.qty > p.received && role !== 'Accountant'"
           @click="lot = { po: p.id, qty: p.qty - p.received }"
-        >
-          Receive delivery
-        </button>
+        > {{ $l("Receive delivery") }} </button>
         <button
           v-if="due(p) > 0"
           @click="
-            run(() => settle(p, Number(prompt('Payment in taka', due(p)))))
+            run(() => settle(p, Number(ask('Payment in taka', due(p)))))
           "
-        >
-          Record payment
-        </button>
-        <button @click="print()">Print PO</button>
+        > {{ $l("Record payment") }} </button>
+        <button @click="print()">{{ $l("Print PO") }}</button>
       </div>
       <form
         v-if="lot.po === p.id"
@@ -256,64 +243,59 @@ function configure() {
           })
         "
       >
-        <label>Lot code<input v-model.trim="lot.id" required /></label
+        <label>{{ $l("Lot code") }}<input v-model.trim="lot.id" required /></label
         ><label
-          >Received units<input
+          >{{ $l("Received units") }}<input
             type="number"
             min="1"
             v-model="lot.qty"
             required /></label
-        ><label>Expiry<input type="date" v-model="lot.expiry" required /></label
-        ><button class="primary">Add to stock</button>
+        ><label>{{ $l("Expiry") }}<input type="date" v-model="lot.expiry" required /></label
+        ><button class="primary">{{ $l("Add to stock") }}</button>
       </form>
       <div
         v-for="b in db.batches.filter((b) => b.po === p.id)"
         class="row line"
       >
-        {{ b.id }} · {{ b.qty }} on hand
-        <button
+        {{ $l(b.id) }} · {{ $l(b.qty) }} {{ $l("on hand") }} <button
           v-if="role !== 'Accountant'"
-          @click="run(() => returnLot(p, b, Number(prompt('Units to return'))))"
-        >
-          Return units
-        </button>
+          @click="run(() => returnLot(p, b, Number(ask('Units to return'))))"
+        > {{ $l("Return units") }} </button>
       </div>
-      <p v-for="a in p.payments">{{ a.day }} · Payment {{ money(a.amount) }}</p>
+      <p v-for="a in p.payments">{{ $l(a.day) }} {{ $l("· Payment") }} {{ money(a.amount) }}</p>
     </section>
   </template>
   <template v-if="page === 'delivery'"
-    ><p v-if="!db.orders.some((o) => !closed(o))">No open deliveries.</p>
+    ><p v-if="!db.orders.some((o) => !closed(o))">{{ $l("No open deliveries.") }}</p>
     <section class="tile" v-for="o in db.orders.filter((o) => !closed(o))">
-      <h3>#{{ o.id }} · {{ o.customer }}</h3>
-      <p>{{ o.address }} · {{ money(o.total) }} · {{ o.method }}</p>
+      <h3>#{{ $l(o.id) }} · {{ $l(o.customer) }}</h3>
+      <p>{{ $l(o.address) }} · {{ money(o.total) }} · {{ $l(o.method) }}</p>
       <select
         v-if="role !== 'Courier'"
         v-model="o.driver"
         @change="audit('Assigned delivery', o.driver + ' #' + o.id)"
       >
-        <option :value="undefined">Assign courier</option>
-        <option
+        <option :value="undefined">{{ $l("Assign courier") }}</option>
+        <option :value="e.name"
           v-for="e in db.team.filter((e) => e.active && e.role === 'Courier')"
         >
-          {{ e.name }}
+          {{ $l(e.name) }}
         </option>
       </select>
-      <p>{{ o.driver || "Unassigned" }}</p>
+      <p>{{ $l(o.driver || "Unassigned") }}</p>
       <button
         v-if="o.stage >= 3"
         class="primary"
         @click="run(() => advance(o))"
       >
-        {{ o.stage === 3 ? "Dispatch" : "Confirm delivery" }}</button><button
+        {{ $l(o.stage === 3 ? "Dispatch" : "Confirm delivery") }}</button><button
         v-if="o.stage === 4"
         @click="
           o.stage = 3;
           audit('Failed delivery', o.id);
         "
-      >
-        Failed · Requeue
-      </button>
-      <p v-if="o.stage < 3">Awaiting packing</p>
+      > {{ $l("Failed · Requeue") }} </button>
+      <p v-if="o.stage < 3">{{ $l("Awaiting packing") }}</p>
     </section></template
   >
   <form
@@ -321,18 +303,16 @@ function configure() {
     class="tile fields"
     @submit.prevent="run(configure)"
   >
-    <h3>Promotions & delivery</h3>
-    <label>Coupon<input v-model.trim="settings.coupon" required /></label>
+    <h3>{{ $l("Promotions & delivery") }}</h3>
+    <label>{{ $l("Coupon") }}<input v-model.trim="settings.coupon" required /></label>
     <label v-for="k in ['percent', 'limit', 'city', 'outside']"
-      >{{
-        {
+      >{{ $l({
           percent: "Coupon %",
           limit: "Discount cap %",
           city: "Dhaka fee",
           outside: "Outside Dhaka fee",
-        }[k]
-      }}<input v-model="settings[k]" type="number" min="0" required
+        }[k]) }}<input v-model="settings[k]" type="number" min="0" required
     /></label>
-    <button class="primary">Save settings</button>
+    <button class="primary">{{ $l("Save settings") }}</button>
   </form>
 </template>

@@ -163,7 +163,7 @@ function reset() {
 }
 </script>
 <template>
-  <div v-if="warning">{{ warning }}</div>
+  <div v-if="warning">{{ $l(warning) }}</div>
   <Manager v-if="page === 'admin'" :key="route.params.id" /><template v-else>
     <div class="strip">
       <div class="wrap row">
@@ -176,19 +176,17 @@ function reset() {
           <RouterLink class="desktop" to="/admin">{{
             t("Pharmacy manager", "ম্যানেজার")
           }}</RouterLink><RouterLink class="desktop" to="/tracking"
-            ><span v-if="db.profile.alerts && s.orders.length">{{
-              s.orders.length
-            }}</span
+            ><span v-if="db.profile.alerts && s.orders.length">{{ $l(s.orders.length) }}</span
             >{{ t("Track order", "অর্ডার দেখুন") }}</RouterLink
           ><button @click="s.bn = !s.bn">
-            <Globe />{{ s.bn ? "English" : "বাংলা" }}
+            <Globe />{{ $l(s.bn ? "English" : "বাংলা") }}
           </button>
         </div>
       </div>
     </div>
     <header>
       <div class="wrap row">
-        <RouterLink class="logo" to="/"><i>+</i>Pharma<em>Care</em></RouterLink>
+        <RouterLink class="logo" to="/"><i>+</i>{{ $l("Pharma") }}<em>{{ $l("Care") }}</em></RouterLink>
         <form class="search" @submit.prevent="search">
           <div class="suggest" v-if="focused && !q && db.searches.length">
             <a
@@ -198,10 +196,8 @@ function reset() {
                 q = term;
                 search();
               "
-              >{{ term }}</a
-            ><button @pointerdown.prevent @click="db.searches = []">
-              Clear history
-            </button>
+              >{{ $l(term) }}</a
+            ><button @pointerdown.prevent @click="db.searches = []"> {{ $l("Clear history") }} </button>
           </div>
           <Search /><input
             v-model="q"
@@ -215,8 +211,8 @@ function reset() {
                 'ওষুধ, ব্র্যান্ড ও পণ্য খুঁজুন',
               )
             "
-            aria-label="Search"
-          /><button aria-label="Submit search"><ArrowRight /></button>
+            :aria-label="$l('Search')"
+          /><button :aria-label="$l('Submit search')"><ArrowRight /></button>
           <div v-if="focused && q.trim()" class="suggest">
             <RouterLink
               @pointerdown.prevent
@@ -224,21 +220,21 @@ function reset() {
               v-for="p in matches.slice(0, 5)"
               :key="p.id"
               :to="'/product/' + p.id"
-              >{{ s.name(p) }} · ৳{{ p.price }}</RouterLink
+              >{{ s.name(p) }} · ৳{{ $l(p.price) }}</RouterLink
             >
             <p v-if="!matches.length">
               {{ t("No matches", "কিছু পাওয়া যায়নি") }}
             </p>
           </div>
         </form>
-        <RouterLink aria-label="Wishlist" class="desktop" to="/wishlist"
-          ><Heart />{{ s.wishes.length || "" }}</RouterLink
+        <RouterLink :aria-label="$l('Wishlist')" class="desktop" to="/wishlist"
+          ><Heart />{{ $l(s.wishes.length || "") }}</RouterLink
         >
         <RouterLink class="desktop" to="/account"
           ><UserRound />{{ t("Account", "অ্যাকাউন্ট") }}</RouterLink
         >
         <button class="primary" @click="s.drawer = true">
-          <ShoppingBag />{{ t("Cart", "কার্ট") }} <strong>{{ s.count }}</strong>
+          <ShoppingBag />{{ t("Cart", "কার্ট") }} <strong>{{ $l(s.count) }}</strong>
         </button>
       </div>
     </header>
@@ -308,11 +304,9 @@ function reset() {
         >
           <div class="row heading">
             <h2>
-              {{
-                i
+              {{ $l(i
                   ? t("Popular healthcare", "জনপ্রিয় স্বাস্থ্যপণ্য")
-                  : t("Featured medicines", "নির্বাচিত ওষুধ")
-              }}
+                  : t("Featured medicines", "নির্বাচিত ওষুধ")) }}
             </h2>
             <RouterLink :to="i ? '/shop' : '/shop?category=0'"
               >{{ t("View all", "সব দেখুন") }}<ArrowRight
@@ -332,8 +326,8 @@ function reset() {
           <div>
             <small>{{ t("DEMO OFFER", "নমুনা অফার") }}</small>
             <h3>
-              {{ db.settings.percent }}% {{ t("off with code", "ছাড়ের কোড") }}
-              {{ db.settings.coupon }}
+              {{ $l(db.settings.percent) }}% {{ t("off with code", "ছাড়ের কোড") }}
+              {{ $l(db.settings.coupon) }}
             </h3>
           </div>
           <RouterLink class="outline" to="/shop"
@@ -354,37 +348,35 @@ function reset() {
             v-for="b in brands"
             :key="b"
             :to="{ path: '/shop', query: { brand: b } }"
-            >{{ b }}</RouterLink
+            >{{ $l(b) }}</RouterLink
           >
         </div>
       </template>
       <template v-else-if="['shop', 'wishlist'].includes(page)">
         <h2 class="heading">
-          {{
-            page === "shop"
+          {{ $l(page === "shop"
               ? t("All products", "সব পণ্য")
-              : t("Wishlist", "পছন্দের তালিকা")
-          }}
-          ({{ list.length }})
+              : t("Wishlist", "পছন্দের তালিকা")) }}
+          ({{ $l(list.length) }})
         </h2>
         <div v-if="page === 'shop'" class="filters">
-          <select v-model="group" aria-label="Category">
+          <select v-model="group" :aria-label="$l('Category')">
             <option value="">{{ t("All categories", "সব বিভাগ") }}</option>
             <option v-for="(g, i) in groups" :key="i" :value="String(i)">
               {{ t(...g) }}
             </option>
           </select>
-          <select v-model="brand" aria-label="Manufacturer">
+          <select v-model="brand" :aria-label="$l('Manufacturer')">
             <option value="">{{ t("All brands", "সব ব্র্যান্ড") }}</option>
-            <option v-for="b in brands" :key="b">{{ b }}</option>
+            <option :value="b" v-for="b in brands" :key="b">{{ $l(b) }}</option>
           </select>
-          <select v-model="form" aria-label="Type">
+          <select v-model="form" :aria-label="$l('Type')">
             <option value="">{{ t("All types", "সব ধরন") }}</option>
-            <option v-for="f in new Set(products.map((p) => p.type))" :key="f">
-              {{ f }}
+            <option :value="f" v-for="f in new Set(products.map((p) => p.type))" :key="f">
+              {{ $l(f) }}
             </option>
           </select>
-          <select v-model="sort" aria-label="Sort">
+          <select v-model="sort" :aria-label="$l('Sort')">
             <option value="">{{ t("Featured", "নির্বাচিত") }}</option>
             <option value="1">{{ t("Lowest price", "কম দাম") }}</option>
             <option value="-1">{{ t("Highest price", "বেশি দাম") }}</option>
@@ -392,23 +384,23 @@ function reset() {
             <option value="popular">
               {{ t("Best selling", "সর্বাধিক বিক্রি") }}
             </option>
-            <option value="az">A–Z</option></select
+            <option value="az">{{ $l("A–Z") }}</option></select
           ><input
             type="number"
             v-model="minPrice"
             min="0"
-            placeholder="Min ৳"
+            :placeholder="$l('Min ৳')"
             class="w-24 p-3 border border-teal-100 rounded-lg"
           /><input
             type="number"
             v-model="maxPrice"
             min="0"
-            placeholder="Max ৳"
+            :placeholder="$l('Max ৳')"
             class="w-24 p-3 border border-teal-100 rounded-lg"
           /><label
             ><input type="checkbox" v-model="stockOnly" />
             {{ t("In stock", "মজুত আছে") }}</label
-          ><label><input type="checkbox" v-model="rxOnly" /> Rx</label
+          ><label><input type="checkbox" v-model="rxOnly" /> {{ $l("Rx") }}</label
           ><button @click="reset">
             {{ t("Clear filters", "ফিল্টার মুছুন") }}
           </button>
@@ -445,11 +437,9 @@ function reset() {
       <div class="wrap">
         <div class="row flex-wrap">
           <button @click="db.profile.newsletter = !db.profile.newsletter">
-            {{
-              db.profile.newsletter
+            {{ $l(db.profile.newsletter
                 ? t("Newsletter saved ✓", "সংরক্ষিত ✓")
-                : t("Newsletter · demo opt-in", "নিউজলেটার · ডেমো")
-            }}</button><b>© PharmaCare</b
+                : t("Newsletter · demo opt-in", "নিউজলেটার · ডেমো")) }}</button><b>{{ $l("© PharmaCare") }}</b
           ><RouterLink to="/tracking">{{
             t("Track order", "অর্ডার দেখুন")
           }}</RouterLink
@@ -483,32 +473,31 @@ function reset() {
     >
       <div class="p-6 min-h-full">
         <div class="row">
-          <h2>{{ t("Your cart", "কার্ট") }} ({{ s.count }})</h2>
-          <button aria-label="Close" @click="s.drawer = false"><X /></button>
+          <h2>{{ t("Your cart", "কার্ট") }} ({{ $l(s.count) }})</h2>
+          <button :aria-label="$l('Close')" @click="s.drawer = false"><X /></button>
         </div>
         <div class="line row" v-for="p in s.lines" :key="p.id">
           <div>
             {{ s.name(p) }}
-            <p>৳{{ s.cart[p.id] * p.price }}</p>
+            <p>৳{{ $l(s.cart[p.id] * p.price) }}</p>
           </div>
           <div class="qty">
-            <button aria-label="Decrease" @click="s.change(p, -1)">
+            <button :aria-label="$l('Decrease')" @click="s.change(p, -1)">
               <Minus /></button
-            >{{ s.cart[p.id]
-            }}<button
-              aria-label="Increase"
+            >{{ $l(s.cart[p.id]) }}<button
+              :aria-label="$l('Increase')"
               :disabled="s.cart[p.id] >= p.stock"
               @click="s.change(p, 1)"
             >
               <Plus />
             </button>
           </div>
-          <button aria-label="Remove" @click="s.cart[p.id] = 0">
+          <button :aria-label="$l('Remove')" @click="s.cart[p.id] = 0">
             <Trash2 />
           </button>
         </div>
         <template v-if="s.count"
-          ><h3 class="my-6">{{ t("Subtotal", "মোট") }} · ৳{{ s.total }}</h3>
+          ><h3 class="my-6">{{ t("Subtotal", "মোট") }} · ৳{{ $l(s.total) }}</h3>
           <RouterLink @click="s.drawer = false" class="primary" to="/checkout"
             >{{ t("Checkout", "চেকআউট") }}<ArrowRight /></RouterLink
         ></template>
@@ -516,5 +505,5 @@ function reset() {
       </div>
     </dialog>
   </template>
-  <div role="status" v-if="s.message" class="toast">{{ s.message }}</div>
+  <div role="status" v-if="s.message" class="toast">{{ $l(s.message) }}</div>
 </template>

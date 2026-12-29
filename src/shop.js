@@ -1,3 +1,4 @@
+import {bengali} from './locale';
 ﻿import { defineStore } from "pinia";
 import { ref, computed, watch } from "vue";
 import { db, products } from "./ledger";
@@ -23,7 +24,7 @@ function saved(key, initial) {
 export const useShop = defineStore("shop", () => {
   const cart = saved("pc-cart", {}),
     wishes = saved("pc-wishes", []),
-    bn = saved("pc-bn", false),
+    bn = bengali,
     orders = computed(() => db.orders.filter((o) => !o.pos && !o.hidden));
   const t = (a, b) => (bn.value ? b : a);
   const name = (p) => t(p.name, p.bn || p.name);

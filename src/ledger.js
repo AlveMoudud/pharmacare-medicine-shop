@@ -1,7 +1,7 @@
 ﻿import { reactive, watch, ref } from "vue";
 import { seed } from "./catalog";
-export const money = (n) =>
-  "৳" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+export const bengali=ref(localStorage.getItem("pc-bn")==="true");export const money = (n) =>
+  "৳" + Number(n).toLocaleString(bengali.value?"bn-BD":"en-US", { maximumFractionDigits: 2 });
 export function date(offset = 0) {
   return new Date(Date.now() + 21600000 + offset * 86400000)
     .toISOString()

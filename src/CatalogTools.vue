@@ -63,25 +63,22 @@ function save() {
         reset();
       "
     >
-      {{ x }}
+      {{ $l(x) }}
     </button>
   </div>
   <form class="tile fields" @submit.prevent="run(save)">
-    <h3>{{ index < 0 ? "Add" : "Rename" }} · {{ kind }}</h3>
-    <label>Name<input v-model.trim="text" required maxlength="50" /></label
+    <h3>{{ $l(index < 0 ? "Add" : "Rename") }} · {{ $l(kind) }}</h3>
+    <label>{{ $l("Name") }}<input v-model.trim="text" required maxlength="50" /></label
     ><label v-if="kind === 'Categories'"
-      >Bangla<input v-model.trim="bn" /></label
-    ><button class="primary">Save</button
-    ><button type="button" @click="reset">Clear</button>
+      >{{ $l("Bangla") }}<input v-model.trim="bn" /></label
+    ><button class="primary">{{ $l("Save") }}</button
+    ><button type="button" @click="reset">{{ $l("Clear") }}</button>
   </form>
   <div class="tile">
-    <p v-if="kind === 'Locations'">
-      Only Main supplies the storefront and register. Use the batch register to
-      transfer quantities.
-    </p>
+    <p v-if="kind === 'Locations'"> {{ $l("Only Main supplies the storefront and register. Use the batch register to transfer quantities.") }} </p>
     <div class="row line" v-for="(v, i) in data">
       <div>
-        {{ name(v) }} <small v-if="Array.isArray(v)">{{ v[1] }}</small>
+        {{ $l(name(v)) }} <small v-if="Array.isArray(v)">{{ $l(v[1]) }}</small>
       </div>
       <button
         v-if="kind !== 'Locations'"
@@ -90,9 +87,7 @@ function save() {
           text = name(v);
           bn = Array.isArray(v) ? v[1] : '';
         "
-      >
-        Rename
-      </button>
+      > {{ $l("Rename") }} </button>
     </div>
   </div>
 </template>

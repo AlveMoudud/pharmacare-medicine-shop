@@ -14,10 +14,10 @@ const s = useShop(),
         v-if="p.images?.length"
         :src="p.images[imageIndex] || p.images[0]"
         class="max-h-48 object-contain"
-        alt="Product" /><span
+        :alt="$l('Product')" /><span
         v-else-if="p.id > 16"
         class="p-12 text-teal-700"
-        >{{ p.type }}</span
+        >{{ $l(p.type) }}</span
       >
       <div
         v-else
@@ -42,18 +42,15 @@ const s = useShop(),
       <button
         v-if="detail && p.images?.length > 1"
         @click="imageIndex = (imageIndex + 1) % p.images.length"
-      >
-        Next image →</button
-      ><small>{{ p.brand }}</small>
+      > {{ $l("Next image →") }}</button
+      ><small>{{ $l(p.brand) }}</small>
       <RouterLink :to="'/product/' + p.id"
         ><h3>{{ s.name(p) }}</h3></RouterLink
       >
       <p v-if="detail">
-        {{
-          [p.generic, p.strength, p.description, p.storage]
+        {{ $l([p.generic, p.strength, p.description, p.storage]
             .filter(Boolean)
-            .join(" · ")
-        }}<br />{{ p.type }} · {{ p.stock }}
+            .join(" · ")) }}<br />{{ $l(p.type) }} · {{ $l(p.stock) }}
         {{ t("units available in this demo", "টি নমুনা মজুত") }}<br />{{
           t(
             "Illustrative packaging. Check the actual product label before use.",
@@ -62,22 +59,21 @@ const s = useShop(),
         }}
       </p>
       <small v-if="p.rx"
-        >Rx · {{ t("Demo approval required", "অনুমোদন প্রয়োজন") }}</small
+        >{{ $l("Rx ·") }} {{ t("Demo approval required", "অনুমোদন প্রয়োজন") }}</small
       ><small v-if="!p.stock">{{ t("Sold out", "মজুত নেই") }}</small
       ><small v-else class="green">● {{ t("In stock", "মজুত আছে") }}</small>
       <div class="row mt-3">
         <b
-          >৳{{ p.price }}
+          >৳{{ $l(p.price) }}
           <small
-            >/ {{ p.unit === "unit" ? t("unit", "একক") : p.unit }}</small
+            >/ {{ $l(p.unit === "unit" ? t("unit", "একক") : p.unit) }}</small
           ></b
         >
         <div v-if="s.cart[p.id]" class="qty">
-          <button aria-label="Decrease" @click="s.change(p, -1)">
+          <button :aria-label="$l('Decrease')" @click="s.change(p, -1)">
             <Minus /></button
-          >{{ s.cart[p.id]
-          }}<button
-            aria-label="Increase"
+          >{{ $l(s.cart[p.id]) }}<button
+            :aria-label="$l('Increase')"
             :disabled="s.cart[p.id] >= p.stock"
             @click="s.change(p, 1)"
           >

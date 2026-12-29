@@ -1,5 +1,5 @@
 ﻿<script setup>
-import { ref, computed } from "vue";
+import {local} from "./locale";import { ref, computed } from "vue";
 import {
   db,
   money,
@@ -153,60 +153,53 @@ const reports = computed(() => {
       .map((o) => ({ customer: o.customer, order: o.id, pending: o.total })),
   };
 });
-const rows = computed(() => reports.value[kind.value]);
+const localized=computed(()=>rows.value.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[local(k),typeof v==="string"?local(v):v]))));const rows = computed(() => reports.value[kind.value]);
 </script>
 <template>
   <div class="toolbar">
-    <label>From<input type="date" v-model="from" /></label
-    ><label>To<input type="date" v-model="to" /></label>
+    <label>{{ $l("From") }}<input type="date" v-model="from" /></label
+    ><label>{{ $l("To") }}<input type="date" v-model="to" /></label>
     <select v-if="!summary" v-model="kind">
-      <option v-for="(_, key) in reports">{{ key }}</option>
+      <option :value="key" v-for="(_, key) in reports">{{ $l(key) }}</option>
     </select>
-    <button @click="exportFile(kind, rows)" :disabled="!rows.length">
-      Excel</button
-    ><button @click="exportFile(kind, rows, true)" :disabled="!rows.length">
-      CSV</button
-    ><button @click="printPage">Print / PDF</button>
+    <button @click="exportFile(kind, localized)" :disabled="!rows.length"> {{ $l("Excel") }}</button
+    ><button @click="exportFile(kind, localized, true)" :disabled="!rows.length"> {{ $l("CSV") }}</button
+    ><button @click="printPage">{{ $l("Print / PDF") }}</button>
   </div>
   <div class="metrics">
     <div v-for="[label, val] in ledger" class="tile">
-      {{ label }}
+      {{ $l(label) }}
       <h3>{{ money(val) }}</h3>
     </div>
   </div>
-  <p>
-    Completed sales include delivery fees. Refunds deduct receipts on the refund
-    date. Quarantined stock has no cost recovery. Inventory, supplier balances
-    and open orders are current snapshots.
-  </p>
+  <p> {{ $l("Completed sales include delivery fees. Refunds deduct receipts on the refund date. Quarantined stock has no cost recovery. Inventory, supplier balances and open orders are current snapshots.") }} </p>
   <template v-if="!summary">
-    <h3 class="my-5">{{ kind }} · {{ rows.length }}</h3>
+    <h3 class="my-5">{{ $l(kind) }} · {{ $l(rows.length) }}</h3>
     <section v-if="rows[0]?.label" class="tile">
       <div v-for="r in rows.slice(0, 8)" class="row mb-4">
-        {{ r.label
-        }}<meter
+        {{ $l(r.label) }}<meter
           min="0"
           :max="Math.max(1, ...rows.map((x) => x.amount))"
           :value="r.amount"
           class="w-1/2"
         ></meter
-        >{{ r.amount }}
+        >{{ $l(r.amount) }}
       </div>
     </section>
     <div class="tile scroll">
       <table v-if="rows.length">
         <thead>
           <tr>
-            <th v-for="(_, k) in rows[0]">{{ k.toUpperCase() }}</th>
+            <th v-for="(_, k) in rows[0]">{{ $l(k.toUpperCase()) }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="row in rows">
-            <td v-for="v in row">{{ v }}</td>
+            <td v-for="v in row">{{ $l(v) }}</td>
           </tr>
         </tbody>
       </table>
-      <p class="p-5" v-else>No matching records.</p>
+      <p class="p-5" v-else>{{ $l("No matching records.") }}</p>
     </div></template
   >
 </template>

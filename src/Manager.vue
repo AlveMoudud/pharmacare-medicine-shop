@@ -1,4 +1,5 @@
 ﻿<script setup>
+import {ask,confirmAction,bengali,local} from './locale'
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 import {
@@ -297,7 +298,7 @@ function closeTill() {
       "total",
     ),
   );
-  const counted = prompt("Counted cash in taka. Expected " + expected);
+  const counted = ask("Counted cash in taka. Expected " + expected);
   check(counted?.trim() && Number(counted) >= 0, "Provide counted cash");
   const id = ++db.seq;
   db.shifts.push({
@@ -318,62 +319,56 @@ function closeTill() {
 <template>
   <div class="erp">
     <aside :class="{ opened: menu }">
-      <RouterLink class="logo" to="/"><i>+</i>PharmaCare</RouterLink>
-      <small>WORKSPACE</small>
+      <RouterLink class="logo" to="/"><i>+</i>{{ $l("PharmaCare") }}</RouterLink>
+      <small>{{ $l("WORKSPACE") }}</small>
       <RouterLink
         v-for="[id, label, icon] in visible"
         @click="menu = false"
         :key="id"
         :to="'/admin/' + id"
         :class="{ selected: page === id }"
-        ><component :is="icon" />{{ label
-        }}<span v-if="id === 'orders' && queue.length">{{
-          queue.length
-        }}</span></RouterLink
+        ><component :is="icon" />{{ $l(label) }}<span v-if="id === 'orders' && queue.length">{{ $l(queue.length) }}</span></RouterLink
       >
-      <RouterLink to="/" class="backshop"><ArrowLeft />Storefront</RouterLink>
+      <RouterLink to="/" class="backshop"><ArrowLeft />{{ $l("Storefront") }}</RouterLink>
     </aside>
     <div class="workspace">
       <div class="bar row">
-        <button class="hamburger" @click="menu = !menu"><Menu /></button
-        ><span>Pharmacy manager / {{ title }}</span>
+        <button :aria-label="$l(menu?'Close menu':'Open menu')" class="hamburger" @click="menu = !menu"><Menu /></button
+        ><span>{{ $l("Pharmacy manager /") }} {{ $l(title) }}</span>
         <div class="flex items-center gap-4">
-          <RouterLink to="/admin/alerts"><Bell />{{ alerts.length }}</RouterLink
-          ><select v-model="role" aria-label="Preview role">
-            <option v-for="r in Object.keys(rights)">{{ r }}</option>
+          <button class="lang" @click="bengali=!bengali">{{bengali?"English":"বাংলা"}}</button><RouterLink to="/admin/alerts"><Bell />{{ $l(alerts.length) }}</RouterLink
+          ><select v-model="role" :aria-label="$l('Preview role')">
+            <option :value="r" v-for="r in Object.keys(rights)">{{ $l(r) }}</option>
           </select>
         </div>
       </div>
       <div class="surface" v-if="!allowed(page)">
-        <h2>Role preview</h2>
-        <p>This screen is unavailable for {{ role }}.</p>
+        <h2>{{ $l("Role preview") }}</h2>
+        <p>{{ $l("This screen is unavailable for") }} {{ $l(role) }}.</p>
         <RouterLink class="primary" :to="'/admin/' + visible[0][0]"
-          >Open {{ visible[0][1] }}</RouterLink
+          >{{ $l("Open") }} {{ $l(visible[0][1]) }}</RouterLink
         >
       </div>
       <div class="surface" v-else>
         <small
-          >Role switcher simulates permissions. Use only fictional
-          records.</small
+          >{{ $l("Role switcher simulates permissions. Use only fictional records.") }}</small
         >
         <div class="row mb-6">
           <div>
-            <small>MAIN BRANCH · LOCAL DEMO</small>
-            <h2>{{ title }}</h2>
+            <small>{{ $l("MAIN BRANCH · LOCAL DEMO") }}</small>
+            <h2>{{ $l(title) }}</h2>
           </div>
           <RouterLink v-if="page === 'overview'" class="primary" to="/admin/pos"
-            ><ScanLine />New sale</RouterLink
+            ><ScanLine />{{ $l("New sale") }}</RouterLink
           >
           <button v-if="page === 'inventory'" class="primary" @click="open()">
-            <Plus />New product
-          </button>
+            <Plus />{{ $l("New product") }} </button>
           <button
             v-if="page === 'batches' && role !== 'Pharmacist'"
             class="primary"
             @click="batch = { pid: 1 }"
           >
-            <Plus />Receive stock
-          </button>
+            <Plus />{{ $l("Receive stock") }} </button>
         </div>
         <div
           v-if="error || success"
@@ -381,17 +376,17 @@ function closeTill() {
           class="notice row"
           :class="{ bad: error }"
         >
-          {{ error || success }}<button @click="success = error = ''">×</button>
+          {{ $l(error || success) }}<button @click="success = error = ''">×</button>
         </div>
         <section v-if="page === 'alerts'" class="tile">
-          <h3>Needs attention · {{ alerts.length }}</h3>
+          <h3>{{ $l("Needs attention ·") }} {{ $l(alerts.length) }}</h3>
           <RouterLink
             class="row line"
             v-for="[to, label] in alerts"
             :to="'/admin/' + to"
-            >{{ label }}<ArrowUpRight
+            >{{ $l(label) }}<ArrowUpRight
           /></RouterLink>
-          <p v-if="!alerts.length">Nothing pending for this role.</p>
+          <p v-if="!alerts.length">{{ $l("Nothing pending for this role.") }}</p>
         </section>
         <CatalogTools v-if="page === 'catalog'" :run="run" /><Review
           v-if="page === 'scripts'"
@@ -418,24 +413,24 @@ function closeTill() {
               :key="id"
               :to="'/admin/' + id"
               class="tile"
-              ><div class="row">{{ label }}<ArrowUpRight /></div>
-              <h2>{{ value }}</h2></RouterLink
+              ><div class="row">{{ $l(label) }}<ArrowUpRight /></div>
+              <h2>{{ $l(value) }}</h2></RouterLink
             >
           </div>
           <div class="split">
             <section class="tile">
-              <h3>Sales trend</h3>
-              <p>Last seven days · {{ money(sum(days, "value")) }}</p>
+              <h3>{{ $l("Sales trend") }}</h3>
+              <p>{{ $l("Last seven days ·") }} {{ money(sum(days, "value")) }}</p>
               <div v-if="!sum(days, 'value')" class="emptytrend">
-                <ScanLine /><b>Ready for your first sale</b>
-                <p>Completed orders will appear here.</p>
+                <ScanLine /><b>{{ $l("Ready for your first sale") }}</b>
+                <p>{{ $l("Completed orders will appear here.") }}</p>
                 <RouterLink class="outline" to="/admin/pos"
-                  >Open register →</RouterLink
+                  >{{ $l("Open register →") }}</RouterLink
                 >
               </div>
               <div v-else class="trend">
                 <div v-for="d in days" :key="d.day">
-                  <small>{{ d.value || "–" }}</small
+                  <small>{{ $l(d.value || "–") }}</small
                   ><i
                     :style="{
                       height:
@@ -446,38 +441,36 @@ function closeTill() {
                         ) + 'px',
                     }"
                   ></i
-                  ><small>{{ d.day.slice(5) }}</small>
+                  ><small>{{ $l(d.day.slice(5)) }}</small>
                 </div>
               </div>
             </section>
             <section class="tile">
-              <h3>Reorder soon</h3>
+              <h3>{{ $l("Reorder soon") }}</h3>
               <RouterLink
                 v-for="p in low.slice(0, 5)"
                 :key="p.id"
                 class="line row"
                 to="/admin/inventory"
-                >{{ p.name }}<mark>{{ p.stock }} left</mark></RouterLink
+                >{{ $l(p.name) }}<mark>{{ $l(p.stock) }} {{ $l("left") }}</mark></RouterLink
               >
-              <p v-if="!low.length">All products above threshold.</p>
+              <p v-if="!low.length">{{ $l("All products above threshold.") }}</p>
             </section>
           </div>
           <section class="tile">
             <div class="row">
-              <h3>Recent activity</h3>
-              <RouterLink to="/admin/activity">View log →</RouterLink>
+              <h3>{{ $l("Recent activity") }}</h3>
+              <RouterLink to="/admin/activity">{{ $l("View log →") }}</RouterLink>
             </div>
-            <p v-if="!db.log.length">
-              Start a sale or receive stock to see activity here.
-            </p>
+            <p v-if="!db.log.length"> {{ $l("Start a sale or receive stock to see activity here.") }} </p>
             <div v-for="l in db.log.slice(0, 4)" class="row line">
-              {{ l.action }}
-              <p>{{ l.detail }}</p>
+              {{ $l(l.action) }}
+              <p>{{ $l(l.detail) }}</p>
             </div>
           </section>
         </template>
         <form v-if="edit" class="tile fields" @submit.prevent="run(save)">
-          <h3>{{ find(edit.id) ? "Edit" : "New" }} product</h3>
+          <h3>{{ $l(find(edit.id) ? "Edit" : "New") }} {{ $l("product") }}</h3>
           <label
             v-for="key in [
               'name',
@@ -493,8 +486,7 @@ function closeTill() {
               'storage',
               'description',
             ]"
-            >{{ key
-            }}<input
+            >{{ $l(key) }}<input
               v-model.trim="edit[key]"
               :list="key + '-options'"
               :required="
@@ -502,28 +494,26 @@ function closeTill() {
               "
           /></label>
           <datalist id="brand-options">
-            <option v-for="b in db.brands">{{ b }}</option></datalist
+            <option :value="b" v-for="b in db.brands">{{ $l(b) }}</option></datalist
           ><datalist id="unit-options">
-            <option v-for="u in db.units">{{ u }}</option></datalist
+            <option :value="u" v-for="u in db.units">{{ $l(u) }}</option></datalist
           ><label
-            >Images · up to 3 × 150 KB<input
+            >{{ $l("Images · up to 3 × 150 KB") }}<input
               multiple
               type="file"
               accept="image/png,image/jpeg,image/webp"
               @change="photos" /></label
           ><label
-            >Category<select v-model="edit.group">
-              <option v-for="(g, i) in groups" :value="i">{{ g[0] }}</option>
+            >{{ $l("Category") }}<select v-model="edit.group">
+              <option v-for="(g, i) in groups" :value="i">{{ $l(g[0]) }}</option>
             </select></label
           >
           <label v-for="key in ['price', 'min', 'pack']"
-            >{{
-              key === "min"
+            >{{ $l(key === "min"
                 ? "Reorder at"
                 : key === "pack"
                   ? "Units per pack"
-                  : key
-            }}<input
+                  : key) }}<input
               type="number"
               :min="key === 'price' ? 0.01 : key === 'pack' ? 1 : 0"
               :step="key === 'price' ? 0.01 : 1"
@@ -531,38 +521,38 @@ function closeTill() {
               required
           /></label>
           <label v-for="key in ['active', 'online', 'rx']"
-            >{{ key }} <input type="checkbox" v-model="edit[key]"
+            >{{ $l(key) }} <input type="checkbox" v-model="edit[key]"
           /></label>
-          <button class="primary">Save product</button
-          ><button type="button" @click="edit = null">Cancel</button>
+          <button class="primary">{{ $l("Save product") }}</button
+          ><button type="button" @click="edit = null">{{ $l("Cancel") }}</button>
         </form>
         <form v-if="batch" class="tile fields" @submit.prevent="run(receive)">
-          <h3>Receive a batch</h3>
+          <h3>{{ $l("Receive a batch") }}</h3>
           <label
-            >Product<select v-model="batch.pid">
-              <option v-for="p in products" :value="p.id">{{ p.name }}</option>
+            >{{ $l("Product") }}<select v-model="batch.pid">
+              <option v-for="p in products" :value="p.id">{{ $l(p.name) }}</option>
             </select></label
           >
-          <label>Lot<input v-model.trim="batch.id" required /></label
+          <label>{{ $l("Lot") }}<input v-model.trim="batch.id" required /></label
           ><label
-            >Units<input
+            >{{ $l("Units") }}<input
               type="number"
               min="1"
               v-model="batch.qty"
               required /></label
           ><label
-            >Unit cost<input
+            >{{ $l("Unit cost") }}<input
               type="number"
               min="0"
               step=".01"
               v-model="batch.cost"
               required /></label
-          ><label>Manufactured<input type="date" v-model="batch.made" /></label
+          ><label>{{ $l("Manufactured") }}<input type="date" v-model="batch.made" /></label
           ><label
-            >Expiry<input type="date" v-model="batch.expiry" required
+            >{{ $l("Expiry") }}<input type="date" v-model="batch.expiry" required
           /></label>
-          <button class="primary">Receive</button
-          ><button type="button" @click="batch = null">Cancel</button>
+          <button class="primary">{{ $l("Receive") }}</button
+          ><button type="button" @click="batch = null">{{ $l("Cancel") }}</button>
         </form>
         <div
           class="toolbar"
@@ -570,7 +560,7 @@ function closeTill() {
         >
           <input
             type="search"
-            placeholder="Name, generic, SKU, rack or barcode"
+            :placeholder="$l('Name, generic, SKU, rack or barcode')"
             v-model="q"
             @keydown.enter.prevent="
               page === 'pos' &&
@@ -584,17 +574,14 @@ function closeTill() {
             "
           />
           <select v-if="page === 'inventory'" v-model="filter">
-            <option v-for="f in ['All', 'Available', 'Low', 'Archived']">
-              {{ f }}
+            <option :value="f" v-for="f in ['All', 'Available', 'Low', 'Archived']">
+              {{ $l(f) }}
             </option>
           </select>
         </div>
         <details v-if="page === 'inventory'" class="tile">
-          <summary>Catalog import & export</summary>
-          <p>
-            Use columns sku, name, brand, type, price, unit. Imported items
-            start archived and offline.
-          </p>
+          <summary>{{ $l("Catalog import & export") }}</summary>
+          <p> {{ $l("Use columns sku, name, brand, type, price, unit. Imported items start archived and offline.") }} </p>
           <div class="toolbar">
             <input type="file" accept=".csv,.xlsx" @change="upload" /><button
               @click="
@@ -610,46 +597,42 @@ function closeTill() {
                   })),
                 )
               "
-            >
-              Export Excel
-            </button>
+            > {{ $l("Export Excel") }} </button>
           </div>
         </details>
         <div class="tile scroll" v-if="page === 'inventory'">
           <table>
             <thead>
               <tr>
-                <th>Product</th>
-                <th>Location</th>
-                <th>Price</th>
-                <th>Available</th>
-                <th>Held</th>
-                <th>Status</th>
+                <th>{{ $l("Product") }}</th>
+                <th>{{ $l("Location") }}</th>
+                <th>{{ $l("Price") }}</th>
+                <th>{{ $l("Available") }}</th>
+                <th>{{ $l("Held") }}</th>
+                <th>{{ $l("Status") }}</th>
                 <th></th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="p in filtered" :key="p.id">
                 <td>
-                  {{ p.name }} {{ p.rx ? "· Rx" : "" }}
-                  <p>{{ p.sku }} · {{ p.brand }}</p>
+                  {{ $l(p.name) }} {{ $l(p.rx ? "· Rx" : "") }}
+                  <p>{{ $l(p.sku) }} · {{ $l(p.brand) }}</p>
                 </td>
-                <td>{{ p.rack }}</td>
+                <td>{{ $l(p.rack) }}</td>
                 <td>{{ money(p.price) }}</td>
-                <td>{{ p.stock }} {{ p.unit }}</td>
-                <td>{{ sum(batches(p.id), "held") }}</td>
+                <td>{{ $l(p.stock) }} {{ $l(p.unit) }}</td>
+                <td>{{ $l(sum(batches(p.id), "held")) }}</td>
                 <td>
-                  <mark :class="{ ok: p.active && p.stock > p.min }">{{
-                    !p.active
+                  <mark :class="{ ok: p.active && p.stock > p.min }">{{ $l(!p.active
                       ? "Archived"
                       : !p.stock
                         ? "Out of stock"
                         : p.stock <= p.min
                           ? "Low"
-                          : "Available"
-                  }}</mark>
+                          : "Available") }}</mark>
                 </td>
-                <td><button @click="open(p)">Edit</button></td>
+                <td><button @click="open(p)">{{ $l("Edit") }}</button></td>
               </tr>
             </tbody>
           </table>
@@ -664,37 +647,37 @@ function closeTill() {
             })
           "
         >
-          <h3>Transfer · {{ move.b.id }}</h3>
+          <h3>{{ $l("Transfer ·") }} {{ $l(move.b.id) }}</h3>
           <label
-            >Destination<select required v-model="move.target">
-              <option
+            >{{ $l("Destination") }}<select required v-model="move.target">
+              <option :value="l"
                 v-for="l in db.locations.filter(
                   (l) => l !== (move.b.location || 'Main'),
                 )"
               >
-                {{ l }}
+                {{ $l(l) }}
               </option>
             </select></label
           ><label
-            >Units<input
+            >{{ $l("Units") }}<input
               type="number"
               min="1"
               required
               v-model="move.qty" /></label
-          ><button class="primary">Transfer units</button
-          ><button type="button" @click="move = null">Cancel</button>
+          ><button class="primary">{{ $l("Transfer units") }}</button
+          ><button type="button" @click="move = null">{{ $l("Cancel") }}</button>
         </form>
         <div v-if="page === 'batches'" class="tile scroll">
           <table>
             <thead>
               <tr>
-                <th>Batch</th>
-                <th>Expiry</th>
-                <th>On hand</th>
-                <th>Reserved</th>
-                <th>Sellable</th>
-                <th>Cost</th>
-                <th>Reconcile</th>
+                <th>{{ $l("Batch") }}</th>
+                <th>{{ $l("Expiry") }}</th>
+                <th>{{ $l("On hand") }}</th>
+                <th>{{ $l("Reserved") }}</th>
+                <th>{{ $l("Sellable") }}</th>
+                <th>{{ $l("Cost") }}</th>
+                <th>{{ $l("Reconcile") }}</th>
               </tr>
             </thead>
             <tbody>
@@ -705,21 +688,21 @@ function closeTill() {
                 :key="b.id"
               >
                 <td>
-                  {{ find(b.pid).name }}
+                  {{ $l(find(b.pid).name) }}
                   <p>
-                    {{ b.id }} · {{ b.location || "Main" }}
-                    {{ b.blocked ? "· Quarantined" : "" }}
+                    {{ $l(b.id) }} · {{ $l(b.location || "Main") }}
+                    {{ $l(b.blocked ? "· Quarantined" : "") }}
                   </p>
                 </td>
                 <td>
                   <mark :class="{ ok: b.expiry > date(60) }"
-                    >{{ b.expiry }}
-                    {{ b.expiry <= date() ? "Expired" : "" }}</mark
+                    >{{ $l(b.expiry) }}
+                    {{ $l(b.expiry <= date() ? "Expired" : "") }}</mark
                   >
                 </td>
-                <td>{{ b.qty }}</td>
-                <td>{{ b.held }}</td>
-                <td>{{ free(b) }}</td>
+                <td>{{ $l(b.qty) }}</td>
+                <td>{{ $l(b.held) }}</td>
+                <td>{{ $l(free(b)) }}</td>
                 <td>{{ money(b.cost) }}</td>
                 <td>
                   <button
@@ -729,14 +712,13 @@ function closeTill() {
                         adjust(
                           b,
                           Number(
-                            prompt('Signed change in units, e.g. -2 or 5'),
+                            ask('Signed change in units, e.g. -2 or 5'),
                           ),
-                          prompt('Reason, e.g. damage or recount') || '',
+                          ask('Reason, e.g. damage or recount') || '',
                         ),
                       )
                     "
-                  >
-                    Adjust</button
+                  > {{ $l("Adjust") }}</button
                   ><button
                     class="ml-4"
                     v-if="role !== 'Pharmacist' && !b.blocked"
@@ -744,9 +726,7 @@ function closeTill() {
                       move = { b };
                       topOfPage();
                     "
-                  >
-                    Transfer
-                  </button>
+                  > {{ $l("Transfer") }} </button>
                 </td>
               </tr>
             </tbody>
@@ -760,51 +740,50 @@ function closeTill() {
               class="tile"
               @click="run(() => add(p))"
             >
-              {{ p.name }} {{ p.rx ? "· Rx" : "" }}
-              <p>{{ p.stock }} left · {{ p.rack }}</p>
+              {{ $l(p.name) }} {{ $l(p.rx ? "· Rx" : "") }}
+              <p>{{ $l(p.stock) }} {{ $l("left ·") }} {{ $l(p.rack) }}</p>
               <b>{{ money(p.price) }}</b>
             </button>
           </div>
           <div>
             <section class="tile">
-              <h3>Current sale</h3>
-              <p v-if="!lines.length">Select products or scan a barcode.</p>
+              <h3>{{ $l("Current sale") }}</h3>
+              <p v-if="!lines.length">{{ $l("Select products or scan a barcode.") }}</p>
               <div v-for="p in lines" class="line">
                 <div class="row">
-                  {{ p.name }}<b>{{ money(cart[p.id] * p.price) }}</b>
+                  {{ $l(p.name) }}<b>{{ money(cart[p.id] * p.price) }}</b>
                 </div>
                 <div class="row">
                   <button @click="run(() => add(p, -1))">−</button
-                  >{{ cart[p.id] }}<button @click="run(() => add(p))">+</button
-                  ><button v-if="p.pack > 1" @click="run(() => add(p, p.pack))">
-                    + Pack ({{ p.pack }})
+                  >{{ $l(cart[p.id]) }}<button @click="run(() => add(p))">+</button
+                  ><button v-if="p.pack > 1" @click="run(() => add(p, p.pack))"> {{ $l("+ Pack (") }}{{ $l(p.pack) }})
                   </button>
                 </div>
               </div>
               <label
-                >Customer<select v-model="customer">
-                  <option>Walk-in</option>
-                  <option v-for="c in db.customers.filter((x) => x.active)">
-                    {{ c.name }}
+                >{{ $l("Customer") }}<select v-model="customer">
+                  <option :value="&quot;Walk-in&quot;">{{ $l("Walk-in") }}</option>
+                  <option :value="c.name" v-for="c in db.customers.filter((x) => x.active)">
+                    {{ $l(c.name) }}
                   </option>
                 </select></label
               ><label
-                >Cashier<select v-model="employee">
-                  <option>Counter 1</option>
-                  <option v-for="c in db.team.filter((x) => x.active)">
-                    {{ c.name }}
+                >{{ $l("Cashier") }}<select v-model="employee">
+                  <option :value="&quot;Counter 1&quot;">{{ $l("Counter 1") }}</option>
+                  <option :value="c.name" v-for="c in db.team.filter((x) => x.active)">
+                    {{ $l(c.name) }}
                   </option>
                 </select></label
               ><label
-                >Discount (৳)<input
+                >{{ $l("Discount (৳)") }}<input
                   type="number"
                   min="0"
                   step=".01"
                   v-model="discount"
               /></label>
               <label
-                >Method<select v-model="method">
-                  <option
+                >{{ $l("Method") }}<select v-model="method">
+                  <option :value="m"
                     v-for="m in [
                       'Cash',
                       'Card',
@@ -814,68 +793,59 @@ function closeTill() {
                       'Bank transfer',
                     ]"
                   >
-                    {{ m }}
+                    {{ $l(m) }}
                   </option>
                 </select></label
               >
               <label v-if="method === 'Cash'"
-                >Cash received<input type="number" v-model="cash" min="0"
+                >{{ $l("Cash received") }}<input type="number" v-model="cash" min="0"
               /></label>
-              <p v-if="cash && method === 'Cash'">
-                Change {{ money(Math.max(0, cash - total)) }}
+              <p v-if="cash && method === 'Cash'"> {{ $l("Change") }} {{ money(Math.max(0, cash - total)) }}
               </p>
               <button
                 class="primary w-full mt-4"
                 :disabled="!lines.length"
                 @click="run(pay)"
-              >
-                Complete sale · {{ money(total) }}</button
-              ><button class="mt-4" @click="run(closeTill)">
-                Close register
-              </button>
+              > {{ $l("Complete sale ·") }} {{ money(total) }}</button
+              ><button class="mt-4" @click="run(closeTill)"> {{ $l("Close register") }} </button>
             </section>
             <Receipt v-if="receipt" :order="receipt" />
           </div>
         </div>
         <template v-if="page === 'orders'"
-          ><p v-if="!db.orders.length">No transactions yet.</p>
+          ><p v-if="!db.orders.length">{{ $l("No transactions yet.") }}</p>
           <section class="tile" v-for="o in db.orders" :key="o.id">
             <div class="row">
               <h3>
-                #{{ o.id }} · {{ o.pos ? "POS" : "Online" }} ·
+                #{{ $l(o.id) }} · {{ $l(o.pos ? "POS" : "Online") }} ·
                 {{ money(o.total) }}
               </h3>
-              <mark>{{ o.cancelled ? "Cancelled" : stages[o.stage] }}</mark>
+              <mark>{{ $l(o.cancelled ? "Cancelled" : stages[o.stage]) }}</mark>
             </div>
             <mark v-if="o.request && !o.refunded"
-              >Return requested · {{ o.request }}</mark
+              >{{ $l("Return requested ·") }} {{ $l(o.request) }}</mark
             >
-            <p>{{ o.day }} · {{ o.customer }} · {{ o.method }}</p>
-            <p v-for="i in o.items">{{ i.name }} × {{ i.n }}</p>
+            <p>{{ $l(o.day) }} · {{ $l(o.customer) }} · {{ $l(o.method) }}</p>
+            <p v-for="i in o.items">{{ $l(i.name) }} × {{ $l(i.n) }}</p>
             <div class="toolbar">
-              <button @click="receipt = receipt === o ? null : o">
-                Invoice</button
+              <button @click="receipt = receipt === o ? null : o"> {{ $l("Invoice") }}</button
               ><button
                 v-if="o.paid && !o.refunded && role !== 'Pharmacist'"
                 @click="
                   run(() =>
                     refund(
                       o,
-                      prompt(
+                      ask(
                         'Reason for full refund? All units will be quarantined.',
                       ),
                     ),
                   )
                 "
-              >
-                Refund & quarantine</button
-              ><mark v-if="o.refunded">Refunded</mark
+              > {{ $l("Refund & quarantine") }}</button
+              ><mark v-if="o.refunded">{{ $l("Refunded") }}</mark
               ><template v-if="!closed(o)"
-                ><button class="primary" @click="run(() => advance(o))">
-                  Move to {{ stages[o.stage + 1] }}</button
-                ><button @click="run(() => advance(o, true))">
-                  Cancel
-                </button></template
+                ><button class="primary" @click="run(() => advance(o))"> {{ $l("Move to") }} {{ $l(stages[o.stage + 1]) }}</button
+                ><button @click="run(() => advance(o, true))"> {{ $l("Cancel") }} </button></template
               >
             </div>
             <Receipt v-if="receipt === o" :order="o" /></section
@@ -884,18 +854,18 @@ function closeTill() {
           <table>
             <thead>
               <tr>
-                <th>When</th>
-                <th>Role</th>
-                <th>Action</th>
-                <th>Details</th>
+                <th>{{ $l("When") }}</th>
+                <th>{{ $l("Role") }}</th>
+                <th>{{ $l("Action") }}</th>
+                <th>{{ $l("Details") }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="l in db.log">
-                <td>{{ new Date(l.at).toLocaleString() }}</td>
-                <td>{{ l.actor }}</td>
-                <td>{{ l.action }}</td>
-                <td>{{ l.detail }}</td>
+                <td>{{ new Date(l.at).toLocaleString(bengali?"bn-BD":"en-GB") }}</td>
+                <td>{{ $l(l.actor) }}</td>
+                <td>{{ $l(l.action) }}</td>
+                <td>{{ $l(l.detail) }}</td>
               </tr>
             </tbody>
           </table>

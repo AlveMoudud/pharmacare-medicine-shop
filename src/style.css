@@ -608,3 +608,5 @@ progress {
     transition: none !important;
   }
 }
+
+:lang(bn):root{font-family:"Noto Sans Bengali Variable",sans-serif;font-size:15px}html:lang(bn) :is(h1,h2,h3,small,.logo){letter-spacing:normal;line-height:1.4}html:lang(bn) .erp aside a{padding-block:8px}html:lang(bn) .hero h1{font-size:clamp(30px,3.5vw,52px)}
