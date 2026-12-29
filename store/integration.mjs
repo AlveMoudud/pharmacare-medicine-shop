@@ -9,7 +9,7 @@ const server = spawn(process.execPath, ["server.js"], {
     ...process.env,
     NODE_ENV: "test",
     MONGODB_URI: mongo?.getUri("shop") || "",
-    ADMIN_KEY: "test",
+    BOOTSTRAP_KEY:"test-bootstrap-key-123456789",
     PORT: "4298",
   },
   stdio: ["ignore", "pipe", "inherit"],
@@ -19,7 +19,9 @@ try {
     server.stdout.once("data", ok);
     server.once("exit", () => no(Error("startup failed")));
   });
-  const api = (path, opt) => fetch("http://127.0.0.1:4298/api/" + path, opt);
+  let cookie=''
+const api=(path,opt={})=>fetch("http://127.0.0.1:4298/api/"+path,{...opt,headers:{...opt.headers,cookie}})
+
   const post = (cart) =>
     api("orders", {
       method: "POST",
@@ -27,7 +29,14 @@ try {
       body: JSON.stringify({ cart, zone: "Dhaka", total: 1 }),
     });
   assert.equal((await api("admin")).status, 401);
-  assert.equal((await post({ 8: 1 })).status, 400);
+  if(mongo){
+ const signup=async(mode,email)=>api('auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode,email,password:'local-only-sample',bootstrap:'test-bootstrap-key-123456789'})})
+ cookie=(await signup('register','customer@example.test')).headers.get('set-cookie').split(';')[0]
+ assert.equal((await api('admin')).status,403)
+ cookie=(await signup('owner','owner@example.test')).headers.get('set-cookie').split(';')[0]
+ assert.equal((await api('admin')).status,200)
+ }
+ assert.equal((await post({ 8: 1 })).status, 400);
   assert.equal((await post({ 1: -1 })).status, 400);
   const responses = await Promise.all([post({ 9: 24 }), post({ 9: 24 })]);
   assert.deepEqual(responses.map((r) => r.status).sort(), [201, 409]);

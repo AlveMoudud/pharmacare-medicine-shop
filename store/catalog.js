@@ -1,4 +1,4 @@
-﻿import medicines from "../src/products.json" with { type: "json" };
+﻿import medicines from "./products.json" with { type: "json" };
 const extras = [
   ["Digital thermometer", "ডিজিটাল থার্মোমিটার", 2, 320, "Thermometer"],
   ["Gauze roll", "গজ ব্যান্ডেজ", 1, 55, "Bandage"],
@@ -32,3 +32,4 @@ export const seed = [
     stock: 24,
   })),
 ];
+

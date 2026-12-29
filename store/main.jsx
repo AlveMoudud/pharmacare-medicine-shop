@@ -1,3 +1,4 @@
+import Account from './Account.jsx';
 import Manager from "./Manager.jsx";
 import React, { useState as state, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -27,7 +28,7 @@ import "./style.css";
 const icons = [Pill, Bandage, Activity, Droplets, Sparkles, Box, Grid2X2];
 const currency = (n) => "৳" + n.toLocaleString("en-IN");
 function App() {
-  const [products, set] = state([]),
+  const [me,setMe]=state(null),[preview,previewMode]=state(false);const [products, set] = state([]),
     [bn, lang] = state(localStorage.lang === "bn"),
     [view, go] = state("home"),
     [q, search] = state(""),
@@ -75,7 +76,7 @@ function App() {
       method,
       headers: {
         "Content-Type": "application/json",
-        ...(url.startsWith("admin") ? { Authorization: "Bearer " + key } : {}),
+        
       },
       body: JSON.stringify(data),
     });
@@ -104,7 +105,7 @@ function App() {
     return () => clearInterval(timer);
   }, [view, order, busy]);
   async function load() {
-    set((await api("products")).items);
+    const result=await api("products");set(result.items);previewMode(result.demo);if(!result.demo)setMe(await api("me"))
   }
   useEffect(() => {
     run(load);
@@ -242,6 +243,7 @@ function App() {
       </div>
     );
   }
+  useEffect(()=>{if(view==='admin'&&me&&me.role!=='Customer'&&!orders)refresh().catch(e=>warn(e.message))},[view,me?.role])
   async function refresh() {
     list(await api("admin"));
     await load();
@@ -261,7 +263,7 @@ function App() {
           >
             {bn ? "English" : "বাংলা"}
           </button>
-          <button onClick={() => open("admin")}>
+          <button onClick={()=>open("account")}>{me?me.role:t("Sign in","প্রবেশ")}</button><button onClick={() => open(me?"admin":"account")}>
             <LayoutDashboard />
             {t("Manager", "ম্যানেজার")}
           </button>
@@ -317,7 +319,7 @@ function App() {
         </div>
       </header>
       <main className="wrap">
-        {error && <p role="alert">{error}</p>}
+        {preview&&<p role="alert">{t("Catalog preview · Database setup pending. Accounts and checkout disabled.","ডেটাবেস চালু না হওয়া পর্যন্ত কেবল পণ্য দেখুন।")}</p>}{view==="account"&&<Account {...{me,setMe,api,run,open,t,busy}}/>}{error && <p role="alert">{error}</p>}
         {["home", "shop"].includes(view) && (
           <nav>
             {cats.map((c, i) => {
@@ -430,7 +432,7 @@ function App() {
                   disabled={busy}
                   onClick={() =>
                     run(async () => {
-                      const signature = JSON.stringify({ cart, zone });
+                      if(!me){open("account");return}const signature = JSON.stringify({ cart, zone });
                       const pending = JSON.parse(
                         sessionStorage.pending || "null",
                       );
@@ -508,7 +510,7 @@ function App() {
             )}
           </section>
         )}
-        {view === "admin" && (
+        {view==="admin"&&me?.role==="Customer"&&<p>Staff access required</p>}{view === "admin" && orders && (
           <Manager
             {...{
               orders,

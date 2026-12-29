@@ -29,40 +29,6 @@ export default function Manager({
   const [stage, filter] = useState("all");
   const [period, select] = useState(7);
   const [query, search] = useState("");
-  if (!orders)
-    return (
-      <form
-        className="panel auth"
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(refresh);
-        }}
-      >
-        <ShieldCheck />
-        <h2>{t("Pharmacy workspace", "ফার্মেসি ব্যবস্থাপনা")}</h2>
-        <p>
-          {t(
-            "Use the access key from your local demo session.",
-            "স্থানীয় ডেমো সেশনের কী ব্যবহার করুন।",
-          )}
-        </p>
-        <label>
-          <LockKeyhole />
-          <input
-            aria-label={t("Access key", "প্রবেশ কী")}
-            type="password"
-            required
-            value={access}
-            placeholder={t("Manager access key", "ম্যানেজার কী")}
-            onChange={(e) => token(e.target.value)}
-          />
-        </label>
-        <button disabled={busy} className="primary">
-          {t("Open dashboard", "ড্যাশবোর্ড খুলুন")}
-          <ArrowRight />
-        </button>
-      </form>
-    );
   const paid = orders.filter((o) => o.status === "Delivered");
   const low = products
     .filter((p) => p.stock <= 25)
@@ -110,7 +76,7 @@ export default function Manager({
         </button>
         <button
           onClick={() => {
-            token("");
+            token("");location.reload();
             list(null);
           }}
         >

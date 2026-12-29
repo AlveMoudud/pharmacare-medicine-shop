@@ -1,0 +1,66 @@
+[
+    {
+        "id":  1,
+        "name":  "Napa 500mg",
+        "type":  "Tablet",
+        "brand":  "Beximco Pharma",
+        "price":  2.00,
+        "stock":  200
+    },
+    {
+        "id":  2,
+        "name":  "Napa Extra",
+        "type":  "Tablet",
+        "brand":  "Beximco Pharma",
+        "price":  3.00,
+        "stock":  150
+    },
+    {
+        "id":  3,
+        "name":  "Seclo 20mg Capsule",
+        "type":  "Capsule",
+        "brand":  "Square Pharma",
+        "price":  8.00,
+        "stock":  120
+    },
+    {
+        "id":  4,
+        "name":  "Histacin Syrup",
+        "type":  "Syrup",
+        "brand":  "Square Pharma",
+        "price":  85.00,
+        "stock":  50
+    },
+    {
+        "id":  5,
+        "name":  "ORS Saline",
+        "type":  "Powder",
+        "brand":  "SMC",
+        "price":  6.00,
+        "stock":  300
+    },
+    {
+        "id":  6,
+        "name":  "Fungidal Ointment",
+        "type":  "Ointment",
+        "brand":  "Square Pharma",
+        "price":  55.00,
+        "stock":  45
+    },
+    {
+        "id":  7,
+        "name":  "Savlon Antiseptic",
+        "type":  "Antiseptic Solution",
+        "brand":  "ACI Limited",
+        "price":  65.00,
+        "stock":  60
+    },
+    {
+        "id":  8,
+        "name":  "Salbutamol Inhaler",
+        "type":  "Inhaler",
+        "brand":  "Square Pharma",
+        "price":  250.00,
+        "stock":  35
+    }
+]

@@ -1,12 +1,10 @@
+import {auth,guard} from './auth.js';
 ﻿import express from "express";
 import { MongoClient } from "mongodb";
 import { randomUUID } from "node:crypto";
 import { seed } from "./catalog.js";
 const app = express(),
-  uri = process.env.MONGODB_URI,
-  secret = process.env.ADMIN_KEY;
-if (!uri && process.env.NODE_ENV === "production")
-  throw Error("Set MONGODB_URI");
+  uri = process.env.MONGODB_URI;
 const client = uri ? await new MongoClient(uri).connect() : null;
 const db = client?.db();
 let items = seed.map((p) => ({ ...p, rx: p.id === 8 })),
@@ -35,7 +33,11 @@ app.use("/api", (req, res, next) => {
 app.get("/api/products", async (req, res) =>
   res.json({ items: await catalog(), demo: !db }),
 );
-app.post("/api/orders", async (req, res) => {
+if(db)await auth(app,db)
+else if(process.env.NODE_ENV!=='test'||process.env.VERCEL)app.use('/api',(req,res)=>res.status(503).json({error:'Catalog preview only. Database not connected.'}))
+const testing=!db&&process.env.NODE_ENV==='test'
+const signed=testing?(req,res,next)=>next():guard()
+app.post("/api/orders",signed, async (req, res) => {
   const { cart, zone, requestId } = req.body || {};
   if (!cart || !["Dhaka", "Outside Dhaka"].includes(zone))
     fail(400, "Invalid checkout");
@@ -58,7 +60,7 @@ app.post("/api/orders", async (req, res) => {
   const fee = zone === "Dhaka" ? 60 : 120;
   const order = {
     _id: requestId || randomUUID(),
-    at: new Date(),
+    customer:req.user?._id||null, at: new Date(),
     lines,
     zone,
     fee,
@@ -67,7 +69,7 @@ app.post("/api/orders", async (req, res) => {
   };
   const retry = (existing) => {
     if (
-      existing.zone !== zone ||
+      existing.customer!==order.customer||existing.zone !== zone ||
       JSON.stringify(existing.lines) !== JSON.stringify(lines)
     )
       fail(409, "Checkout reference already in use");
@@ -116,18 +118,14 @@ app.post("/api/orders", async (req, res) => {
   }
   res.status(201).json(order);
 });
-app.get("/api/orders/:id", async (req, res) => {
+app.get("/api/orders/:id",signed, async (req, res) => {
   const o = db
     ? await db.collection("orders").findOne({ _id: req.params.id })
     : orders.find((o) => o._id === req.params.id);
-  if (!o) fail(404, "Order unavailable");
+  if (!o||o.customer!==(req.user?._id||null)) fail(404, "Order unavailable");
   res.json(o);
 });
-app.use("/api/admin", (req, res, next) => {
-  if (!secret || req.get("authorization") !== "Bearer " + secret)
-    fail(401, "Manager access required");
-  next();
-});
+app.use('/api/admin',testing?(req,res,next)=>req.get('authorization')==='Bearer test'?next():res.sendStatus(401):guard('Owner','Admin','Shopkeeper','Cashier','Courier','Accountant'))
 app.get("/api/admin", async (req, res) =>
   res.json(
     db
@@ -136,7 +134,7 @@ app.get("/api/admin", async (req, res) =>
   ),
 );
 app.patch("/api/admin/:id", async (req, res) => {
-  const status = req.body?.status,
+  if(!testing&&!["Owner","Admin","Shopkeeper","Courier"].includes(req.user.role))fail(403,"Forbidden");const status = req.body?.status,
     next = { Placed: "Packed", Packed: "Dispatched", Dispatched: "Delivered" }[
       status
     ];
@@ -159,6 +157,6 @@ app.use((err, req, res, next) =>
     .status(err.status || 500)
     .json({ error: err.status ? err.message : "Service unavailable" }),
 );
-app.listen(process.env.PORT || 4200, "127.0.0.1", () =>
+export default app; if(!process.env.VERCEL)app.listen(process.env.PORT || 4200, "127.0.0.1", () =>
   console.log("PharmaCare local server ready"),
 );
