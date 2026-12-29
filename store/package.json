@@ -1,0 +1,31 @@
+{
+  "name": "store",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node integration.mjs --memory",
+    "build": "vite build",
+    "dev": "npm run build && node server.js",
+    "start": "node server.js",
+    "test:mongo": "node integration.mjs",
+    "demo": "npm run build && node demo.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/noto-sans-bengali": "^6.0.0",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
+    "express": "^5.3.0",
+    "lucide-react": "^1.96.0",
+    "mongodb": "^8.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.6"
+  },
+  "devDependencies": {
+    "mongodb-memory-server-core": "^12.1.0"
+  }
+}
