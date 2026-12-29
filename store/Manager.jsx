@@ -1,3 +1,4 @@
+import Workspace from './Workspace.jsx';
 ﻿import React, { useState } from "react";
 import {
   Banknote,
@@ -12,7 +13,7 @@ import {
 const dhaka = (at) =>
   new Date(new Date(at).getTime() + 21600000).toISOString().slice(0, 10);
 export default function Manager({
-  orders,
+  me,config,orders,
   products,
   t,
   name,
@@ -42,7 +43,7 @@ export default function Manager({
     [
       ClipboardList,
       t("Open orders", "চলতি অর্ডার"),
-      orders.length - paid.length,
+      orders.filter(o=>!o.closed&&o.status!=="Delivered").length,
     ],
     [
       Boxes,
@@ -64,7 +65,7 @@ export default function Manager({
         .includes(query.trim().toLowerCase()),
   );
   return (
-    <section className="workspace">
+    <Workspace {...{me,config,api,run,orders,products,refresh,t,cash,busy}}><section className="workspace">
       <div className="row heading">
         <div>
           <small>PHARMACARE / {dhaka(Date.now())}</small>
@@ -76,7 +77,7 @@ export default function Manager({
         </button>
         <button
           onClick={() => {
-            token("");location.reload();
+            run(async()=>{await api("logout","POST",{});location.reload()});
             list(null);
           }}
         >
@@ -181,7 +182,7 @@ export default function Manager({
           </div>
           <b>{cash(o.total)}</b>
           <mark className="stage">{stages[o.status]}</mark>
-          {o.status !== "Delivered" && (
+          {!o.closed&&["Owner","Admin","Shopkeeper","Courier"].includes(me.role)&&o.status !== "Delivered" && (
             <button
               disabled={busy}
               className="primary"
@@ -197,6 +198,6 @@ export default function Manager({
           )}
         </article>
       ))}
-    </section>
+    </section></Workspace>
   );
 }

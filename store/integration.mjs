@@ -73,7 +73,37 @@ const api=(path,opt={})=>fetch("http://127.0.0.1:4298/api/"+path,{...opt,headers
     (await (await api("orders/" + requestId)).json()).status,
     "Delivered",
   );
-  console.log(
+ if(mongo){
+ const action=async(type,data,status=200)=>{
+ const r=await api('erp/'+type,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)})
+ assert.equal(r.status,status,type+' '+await r.text())
+ }
+ const snapshot=async()=> (await api('erp')).json()
+ await action('supplier',{name:'Example',contact:'Example'})
+ const supplier=(await snapshot()).rows.find(r=>r.type==='supplier')._id
+ await action('purchase',{supplier,pid:9,qty:10,cost:2})
+ const po=(await snapshot()).rows.find(r=>r.type==='purchase')._id
+ await action('receive',{po,qty:5,code:'A',expiry:'2090-01-01'})
+ await action('receive',{po,qty:6,code:'B',expiry:'2090-01-01'},400)
+ await action('payment',{po,amount:11},400)
+ await action('payment',{po,amount:5})
+ await action('transfer',{pid:9,qty:1,code:'A',site:'Reserve',reason:'test'})
+ await action('adjust',{pid:9,qty:1,code:'A',reason:'test'})
+ assert.equal((await snapshot()).catalog.find(p=>p.id===9).stock,3)
+ await action('expense',{amount:2,reason:'Test'})
+ await action('settings',{city:60,outside:120,coupon:'TEST',tax:5,percent:10})
+ const sale=await api('orders',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pos:true,tender:500,zone:'Dhaka',cart:{9:1}})})
+ assert.equal(sale.status,201)
+ const ticket=await sale.json()
+ assert.equal(ticket.change,164)
+ await action('reconcile',{id:ticket._id})
+ await action('refund',{id:ticket._id,reason:'sample'})
+ await action('refund',{id:ticket._id,reason:'twice'},400)
+ await action('review',{id:'example'},403)
+ assert.equal((await snapshot()).catalog.find(p=>p.id===9).stock,2)
+ console.log('ERP checks passed')
+ }
+ console.log(
     "Checkout, pricing, admin denial and stock tests passed",
     mongo ? "MongoDB" : "memory",
   );

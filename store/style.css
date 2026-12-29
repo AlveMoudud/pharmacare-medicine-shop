@@ -605,3 +605,18 @@ label:focus-within {
     font-size: 10px;
   }
 }
+
+.backoffice{display:grid;grid-template-columns:210px minmax(0,1fr);gap:22px;margin-top:20px}
+.backoffice aside{background:#103d42;padding:16px 10px;border-radius:16px;max-height:78vh;overflow:auto;position:sticky;top:98px}
+.backoffice aside button{width:100%;color:white;padding:11px 14px;border-radius:9px;text-align:left}
+.backoffice aside button:hover,.backoffice aside button.active{background:#087966}
+.desk .heading{margin:16px 0;flex-wrap:wrap}.desk .stats{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}
+.editor,.counter{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin:20px 0}
+.editor label,.panel label{flex-direction:column;align-items:stretch;text-transform:capitalize;font-size:12px;gap:6px;margin-bottom:6px}
+.editor input,.editor select,.panel input{background:white;border-radius:8px;padding:10px;width:100%}
+.counter button{border:1px solid #cee4dc;border-radius:10px;padding:14px}
+.scroll{overflow:auto}.desk table{width:100%;border-collapse:collapse}
+.desk td,.desk th{padding:12px;text-align:left;white-space:nowrap;border-bottom:1px solid #e3ece9;font-size:13px}
+.desk th{background:#eef8f5}
+@media(max-width:900px){.backoffice{display:block}.backoffice aside{position:static;display:flex;white-space:nowrap;padding:6px}.editor input{min-width:0}.desk .primary{white-space:normal}}
+@media print{header,.top,aside,button,.dock,footer,.editor{display:none!important}.backoffice{display:block}.scroll{overflow:visible}body:has(.receipt) *{visibility:hidden}body:has(.receipt) .receipt,.receipt *{visibility:visible!important}.receipt{position:absolute;inset:0}}

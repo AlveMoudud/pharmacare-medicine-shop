@@ -28,7 +28,7 @@ import "./style.css";
 const icons = [Pill, Bandage, Activity, Droplets, Sparkles, Box, Grid2X2];
 const currency = (n) => "৳" + n.toLocaleString("en-IN");
 function App() {
-  const [me,setMe]=state(null),[preview,previewMode]=state(false);const [products, set] = state([]),
+  const [config,configure]=state({}),[coupon,apply]=state(""),[me,setMe]=state(null),[preview,previewMode]=state(false);const [products, set] = state([]),
     [bn, lang] = state(localStorage.lang === "bn"),
     [view, go] = state("home"),
     [q, search] = state(""),
@@ -65,7 +65,7 @@ function App() {
         "Daily living",
         "All products",
       ];
-  const stages = {
+  const stages = {Cancelled:"Cancelled",Refunded:"Refunded",
     Placed: t("Placed", "গৃহীত"),
     Packed: t("Packed", "প্যাক করা হয়েছে"),
     Dispatched: t("Dispatched", "পথে আছে"),
@@ -105,7 +105,7 @@ function App() {
     return () => clearInterval(timer);
   }, [view, order, busy]);
   async function load() {
-    const result=await api("products");set(result.items);previewMode(result.demo);if(!result.demo)setMe(await api("me"))
+    const result=await api("products");set(result.items);configure(result.settings||{});previewMode(result.demo);if(!result.demo)setMe(await api("me"))
   }
   useEffect(() => {
     run(load);
@@ -153,7 +153,8 @@ function App() {
   }
   const lines = products.filter((p) => cart[p.id]),
     total = lines.reduce((v, p) => v + p.price * cart[p.id], 0),
-    fee = zone === "Dhaka" ? 60 : 120;
+    fee = zone === "Dhaka" ? config.city??60 : config.outside??120;
+const discount=coupon&&coupon===config.coupon?Math.round(total*config.percent)/100:0,tax=Math.round((total-discount)*(config.tax||0))/100;
   const results = products
     .filter((p) =>
       view === "saved"
@@ -416,7 +417,7 @@ function App() {
                 <b>{cash(cart[p.id] * p.price)}</b>
               </div>
             ))}
-            {lines.length ? (
+            {config.coupon&&<label>{config.coupon} · {config.percent}%<input placeholder="Coupon" value={coupon} onChange={e=>apply(e.target.value)}/></label>}{!!config.tax&&<p>Tax {cash(tax)}</p>}{lines.length ? (
               <>
                 <div className="row line">
                   <select value={zone} onChange={(e) => area(e.target.value)}>
@@ -432,7 +433,7 @@ function App() {
                   disabled={busy}
                   onClick={() =>
                     run(async () => {
-                      if(!me){open("account");return}const signature = JSON.stringify({ cart, zone });
+                      if(!me){open("account");return}const signature = JSON.stringify({ cart, zone,coupon });
                       const pending = JSON.parse(
                         sessionStorage.pending || "null",
                       );
@@ -447,7 +448,7 @@ function App() {
                       const o = await api("orders", "POST", {
                         cart,
                         zone,
-                        requestId,
+                        coupon,requestId,
                       });
                       sessionStorage.removeItem("pending");
                       localStorage.last = o._id;
@@ -459,7 +460,7 @@ function App() {
                   }
                 >
                   {t("Place demo order", "নমুনা অর্ডার দিন")} ·{" "}
-                  {cash(total + fee)}
+                  {cash(total + fee-discount+tax)}
                 </button>
               </>
             ) : (
@@ -513,7 +514,7 @@ function App() {
         {view==="admin"&&me?.role==="Customer"&&<p>Staff access required</p>}{view === "admin" && orders && (
           <Manager
             {...{
-              orders,
+              orders,me,config,
               products,
               t,
               name,
