@@ -313,7 +313,7 @@ function configure() {
           outside: "Outside Dhaka fee",
         }[k]) }}<input v-model="settings[k]" type="number" min="0" required
     /></label>
-    <label>{{$l("Tax")}} %<input type="number" step=".01" min="0" max="100" required v-model="settings.tax"/></label><label>{{$l("Member discount")}} %<input type="number" min="0" :max="settings.limit" required v-model="settings.member"/></label>
+    <label><input type="checkbox" v-model="settings.cashierDiscount"/> {{$l('Cashier discounts')}}</label><label>{{$l("Tax")}} %<input type="number" step=".01" min="0" max="100" required v-model="settings.tax"/></label><label>{{$l("Member discount")}} %<input type="number" min="0" :max="settings.limit" required v-model="settings.member"/></label>
 <label>{{$l("Announcement")}} (EN)<input v-model.trim="settings.announcement" maxlength="75"/></label><label>{{$l("Announcement")}} (বাংলা)<input v-model.trim="settings.announcementBn" maxlength="75"/></label>
 <button class="primary">{{ $l("Save settings") }}</button>
   </form>

@@ -24,7 +24,7 @@ export const rights = {
 export const allowed = (id) =>
   id === "alerts" ||
   rights[role.value] === "*" ||
-  rights[role.value]?.split(" ").includes(id);
+  (db.permissions[role.value]??rights[role.value]?.split(" ")).includes(id);
 export const due = (p) => round((p.received - p.returned) * p.cost - p.paid);
 export function purchase(form) {
   check(

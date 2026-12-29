@@ -45,7 +45,7 @@ import "./manager.css";
 import { rights, allowed, refund, readFile, exportFile } from "./operations";
 import Review from "./Review.vue";
 import CatalogTools from "./CatalogTools.vue";
-import {taxOn} from "./ledger";import Support from './Support.vue';import Overview from "./Overview.vue";import Office from "./Office.vue";
+import {taxOn} from "./ledger";import Support from './Support.vue';import Theme from "./Theme.vue";import Finance from "./Finance.vue";import Overview from "./Overview.vue";import Office from "./Office.vue";
 import {
   Users,
   Truck,
@@ -78,9 +78,12 @@ const pages = [
 const route = useRoute(),
   page = route.params.id || "overview",
   title = pages.find((x) => x[0] === page)?.[1];
+const orderFilter=ref('All'),orderQuery=ref('')
+const visibleOrders=computed(()=>db.orders.filter(o=>(orderFilter.value==='All'||orderFilter.value==='POS'&&o.pos||orderFilter.value==='Online'&&!o.pos||orderFilter.value==='Refunded'&&o.refunded||orderFilter.value==='Cancelled'&&o.cancelled||!o.cancelled&&stages[o.stage]===orderFilter.value)&&[o.id,o.customer,o.driver,...o.items.map(i=>local(i.name))].join(' ').toLowerCase().includes(orderQuery.value.trim().toLowerCase())))
 const move = ref(null);
-const alerts = computed(() =>
-  [
+const alerts = computed(() => [
+ ...db.tickets.filter(x=>x.waiting&&!x.closed).map(x=>['support',local('Support')+' #'+x.id]),
+ ...(db.profile.deletion?[['support',local('Account deletion')]]:[]),
     ...db.scripts
       .filter((r) => r.state === "Pending")
       .map((r) => ["scripts", "Review sample #" + r.id]),
@@ -139,7 +142,7 @@ const queue = computed(() => db.orders.filter((o) => !closed(o)));
 const sum=(rows,key)=> round(rows.reduce((n,r)=>n+r[key],0));const filtered = computed(() =>
   products.filter(
     (p) =>
-      search(p, q.value) &&
+      (search(p,q.value)||[p.name,p.brand,p.type,p.generic].some(v=>String(local(v)||"").includes(q.value.trim()))) &&
       (page !== "pos" || p.active) &&
       (filter.value === "All" ||
         (filter.value === "Low" && low.value.includes(p)) ||
@@ -197,7 +200,7 @@ function open(p) {
   error.value = "";
 }
 function save() {
-  const p = edit.value;
+  const p = edit.value;check(!p.mrp||p.price<=p.mrp,'Check list price')
   check(
     p.name.trim() &&
       p.sku.trim() &&
@@ -233,6 +236,22 @@ function receive() {
   audit("Stock in", b.id + " +" + b.qty);
   batch.value = null;
 }
+function isolate(b){
+const n=Number(ask('Units to isolate'))
+const reason=ask('Reason, e.g. damage or recount')
+check(n>0&&Number.isInteger(n)&&n<=b.qty-b.held&&reason?.trim(),'Invalid return quantity')
+adjust(b,-n,reason)
+db.batches.push({...b,id:'HOLD-'+(++db.seq),source:b.id,po:null,blocked:true,held:0,qty:n,reason})
+}
+function lots(p){
+let left=cart.value[p.id]
+const result=[]
+for(const b of batches(p.id)){
+const count=Math.min(left,free(b));if(!count)continue
+result.push(b.id+' × '+local(count));left-=count
+}
+return result.join(' · ')
+}
 const lines = computed(() => products.filter((p) => cart.value[p.id]));
 const base = computed(() =>
   round(
@@ -247,7 +266,7 @@ const total=computed(()=>round(base.value+taxOn(base.value)));function add(p, n 
   cart.value[p.id] = Math.max(0, count);
   receipt.value = null;
 }
-function pay() {
+function pay() {check(!discount.value||role.value!=="Cashier"||db.settings.cashierDiscount,"Discount not authorized");
   check(
     typeof discount.value === "number" && discount.value >= 0,
     "Enter a valid discount",
@@ -316,8 +335,8 @@ function closeTill() {
         <button :aria-label="$l(menu?'Close menu':'Open menu')" class="hamburger" @click="menu = !menu"><Menu /></button
         ><span>{{ $l("Pharmacy manager /") }} {{ $l(title) }}</span>
         <div class="flex items-center gap-4">
-          <button class="lang" @click="bengali=!bengali">{{bengali?"English":"বাংলা"}}</button><RouterLink to="/admin/alerts" :aria-label="$l('Alerts')"><Bell />{{ $l(alerts.length) }}</RouterLink
-          ><select v-model="role" :aria-label="$l('Preview role')">
+          <Theme/><button class="lang" @click="bengali=!bengali">{{bengali?"English":"বাংলা"}}</button><RouterLink to="/admin/alerts" :aria-label="$l('Alerts')"><Bell />{{ $l(alerts.length) }}</RouterLink
+          ><select v-model="role" @change="discount=0;receipt=null;edit=null;batch=null;move=null" :aria-label="$l('Preview role')">
             <option :value="r" v-for="r in Object.keys(rights)">{{ $l(r) }}</option>
           </select>
         </div>
@@ -365,7 +384,7 @@ function closeTill() {
           /></RouterLink>
           <p v-if="!alerts.length">{{ $l("Nothing pending for this role.") }}</p>
         </section>
-        <Support v-if="page==='support'" staff/><CatalogTools v-if="page === 'catalog'" :run="run" /><Review
+        <Support v-if="page==='support'" staff/><Finance :run="run" :page="page" :pages="pages"/><CatalogTools v-if="page === 'catalog'" :run="run" /><Review
           v-if="page === 'scripts'"
         /><Office
           v-if="
@@ -408,7 +427,9 @@ function closeTill() {
                 ['name', 'sku', 'brand', 'type', 'unit'].includes(key)
               "
           /></label>
-          <datalist id="brand-options">
+          <label>{{$l('List price')}}<input type="number" step=".01" :min="edit.price||0" v-model="edit.mrp"/></label>
+<label>{{$l('Variant')}}<input v-model.trim="edit.variant"/></label><label>{{$l('Featured')}} <input type="checkbox" v-model="edit.featured"/></label>
+<datalist id="brand-options">
             <option :value="b" v-for="b in db.brands">{{ $l(b) }}</option></datalist
           ><datalist id="unit-options">
             <option :value="u" v-for="u in db.units">{{ $l(u) }}</option></datalist
@@ -641,7 +662,7 @@ function closeTill() {
                       move = { b };
                       topOfPage();
                     "
-                  > {{ $l("Transfer") }} </button>
+                  > {{ $l("Transfer") }} </button><button v-if="role!=='Pharmacist'&&!b.blocked&&b.qty>b.held" class="ml-4" @click="run(()=>isolate(b))">{{$l('Quarantine')}}</button><small v-if="b.reason">{{b.reason}}</small>
                 </td>
               </tr>
             </tbody>
@@ -668,9 +689,9 @@ function closeTill() {
                 <div class="row">
                   {{ $l(p.name) }}<b>{{ money(cart[p.id] * p.price) }}</b>
                 </div>
-                <div class="row">
-                  <button @click="run(() => add(p, -1))">−</button
-                  >{{ $l(cart[p.id]) }}<button @click="run(() => add(p))">+</button
+                <small>{{bengali?'আগে মেয়াদ শেষ হবে এমন ব্যাচ':'Earliest expiry first'}} · {{lots(p)}}</small><div class="row">
+                  <button :aria-label="$l('Decrease')" @click="run(() => add(p, -1))">−</button
+                  >{{ $l(cart[p.id]) }}<button :aria-label="$l('Increase')" @click="run(() => add(p))">+</button
                   ><button v-if="p.pack > 1" @click="run(() => add(p, p.pack))"> {{ $l("+ Pack (") }}{{ $l(p.pack) }})
                   </button>
                 </div>
@@ -694,7 +715,7 @@ function closeTill() {
                   type="number"
                   min="0"
                   step=".01"
-                  v-model="discount"
+                  v-model="discount" :disabled="role==='Cashier'&&!db.settings.cashierDiscount"
               /></label>
               <label
                 >{{ $l("Method") }}<select v-model="method">
@@ -729,7 +750,8 @@ function closeTill() {
         </div>
         <template v-if="page === 'orders'"
           ><p v-if="!db.orders.length">{{ $l("No transactions yet.") }}</p>
-          <section class="tile" v-for="o in db.orders" :key="o.id">
+          <div class="toolbar"><input type="search" v-model="orderQuery" :placeholder="bengali?'চালান, ক্রেতা বা পণ্য':'Invoice, customer or product'"/><select v-model="orderFilter"><option v-for="f in ['All','POS','Online',...stages,'Cancelled','Refunded']" :value="f">{{$l(f)}}</option></select></div>
+<section class="tile" v-for="o in visibleOrders" :key="o.id">
             <div class="row">
               <h3>
                 #{{ $l(o.id) }} · {{ $l(o.pos ? "POS" : "Online") }} ·
@@ -740,7 +762,8 @@ function closeTill() {
             <mark v-if="o.request && !o.refunded"
               >{{ $l("Return requested ·") }} {{ $l(o.request) }}</mark
             >
-            <p>{{ $l(o.day) }} · {{ $l(o.customer) }} · {{ $l(o.method) }}</p>
+            <p v-if="o.rejection">{{$l('Rejected')}} · {{o.rejection}}</p><p v-if="o.address">{{$l(o.address)}} · {{$l(o.zone)}}</p>
+<p>{{ $l(o.day) }} · {{ $l(o.customer) }} · {{ $l(o.method) }}</p>
             <p v-for="i in o.items">{{ $l(i.name) }} × {{ $l(i.n) }}</p>
             <div class="toolbar">
               <button @click="receipt = receipt === o ? null : o"> {{ $l("Invoice") }}</button
@@ -760,7 +783,7 @@ function closeTill() {
               ><mark v-if="o.refunded">{{ $l("Refunded") }}</mark
               ><template v-if="!closed(o)"
                 ><button class="primary" @click="run(() => advance(o))"> {{ $l("Move to") }} {{ $l(stages[o.stage + 1]) }}</button
-                ><button @click="run(() => advance(o, true))"> {{ $l("Cancel") }} </button></template
+                ><button v-if="o.stage===0" @click="run(()=>{const note=ask('Reason for rejection');check(note?.trim(),'Enter a reason');advance(o,true);o.rejection=note})">{{$l('Reject')}}</button><button @click="run(() => advance(o, true))"> {{ $l("Cancel") }} </button></template
               >
             </div>
             <Receipt v-if="receipt === o" :order="o" /></section

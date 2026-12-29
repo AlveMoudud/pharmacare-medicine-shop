@@ -69,6 +69,10 @@ const reports = computed(() => {
       refund: o.refunded || "",
     }));
   return {
+    'Customer growth':aggregate(db.customers.filter(c=>inRange(c.day)),c=>c.day.slice(0,7),()=>1),
+    'Supplier performance':db.suppliers.map(x=>{const orders=db.purchases.filter(p=>p.supplier===x.id&&inRange(p.day));return {name:x.name,orders:orders.length,received:total(orders,'received'),returned:total(orders,'returned'),ordered:total(orders,'qty')}}),
+    'Stock value':products.map(p=>({name:p.name,available:p.stock,value:round(db.batches.filter(b=>b.pid===p.id).reduce((sum,b)=>sum+b.cost*free(b),0))})),
+    'Reorder forecast':products.filter(p=>p.active).map(p=>{const sold=db.orders.filter(o=>o.paid&&!o.refunded&&o.completed>=date(-29)).reduce((n,o)=>n+o.items.filter(i=>i.id===p.id).reduce((v,i)=>v+i.n,0),0);return {name:p.name,available:p.stock,monthly:sold,forecast:Math.ceil(sold*14/30),reorder:Math.max(0,p.min+Math.ceil(sold*14/30)-p.stock)}}),
     Tax:s.map(o=>({invoice:o.id,day:o.completed,tax:o.tax||0,refund:o.refunded||""})),Registers: db.shifts.filter((x) => inRange(x.day)),
     Sales: orders(s),
     Daily: aggregate(
@@ -174,7 +178,7 @@ const localized=computed(()=>rows.value.map(r=>Object.fromEntries(Object.entries
   </div>
   <p> {{ $l("Completed sales include delivery fees. Refunds deduct receipts on the refund date. Quarantined stock has no cost recovery. Inventory, supplier balances and open orders are current snapshots.") }} </p>
   <template v-if="!summary">
-    <h3 class="my-5">{{ $l(kind) }} · {{ $l(rows.length) }}</h3>
+    <p v-if="kind==='Reorder forecast'">{{$l('Based on 30 days of sales. Forecast covers 14 days plus the reorder threshold for replenishment.')}}</p><h3 class="my-5">{{ $l(kind) }} · {{ $l(rows.length) }}</h3>
     <section v-if="rows[0]?.label" class="tile">
       <div v-for="r in rows.slice(0, 8)" class="row mb-4">
         {{ $l(r.label) }}<meter

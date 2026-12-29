@@ -16,6 +16,10 @@ export function local(value){
  if(words.value.has(s.toLowerCase()))return words.value.get(s.toLowerCase())
  
  if(/^[৳\d.,: /-]+$/.test(s))return digits(s)
+ if(s.startsWith('PO #'))return 'ক্রয়াদেশ #'+digits(s.slice(4))
+ if(s.includes(' #')&&!s.startsWith('Outstanding payment')){const [label,id]=s.split(' #');if(words.value.has(label.toLowerCase()))return local(label)+' #'+digits(id)}
+ if(s.startsWith('difference '))return 'পার্থক্য '+digits(s.slice(11))
+ if(s.startsWith('Check row '))return 'সারি '+digits(s.match(/[0-9]+/)?.[0]||'')+' যাচাই করুন। নাম, ব্র্যান্ড, ধরন, আলাদা SKU ও সঠিক দাম দিন।'
  if(s.startsWith('· '))return '· '+local(s.slice(2))
  if(/^\d+ left$/.test(s))return digits(s.split(' ')[0])+' বাকি'
  if(s.startsWith('expiry '))return 'মেয়াদ '+digits(s.slice(7))

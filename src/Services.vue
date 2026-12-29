@@ -28,9 +28,9 @@ const s = useShop(),
   pdf = ref(false),
   error = ref(""),
   invoice = ref(),
-  alias = ref(""),
+
   newAddress = ref(""),
-  mode = ref("login"),
+
   quantity = ref(1);
 const profile = db.profile;
 const rx = computed(() => products.filter((p) => p.rx && p.active && p.online));
@@ -342,9 +342,9 @@ function clear() {
                 ? "Cancelled"
                 : t(...steps[o.stage])) }}
         </div>
-        <p>{{ $l(o.day) }} · {{ $l(o.method) }} · {{ $l(o.driver || "") }}</p>
+        <p v-if="o.rejection">{{$l('Rejected')}} · {{o.rejection}}</p><p>{{ $l(o.day) }} · {{ $l(o.method) }} · {{ $l(o.driver || "") }}</p>
         <p v-for="i in o.items">{{ $l(i.name) }} × {{ $l(i.n) }}</p>
-        <progress v-if="!o.cancelled" :value="o.stage + 1" max="6"></progress>
+        <details v-if="o.timeline"><summary>{{t("Order timeline","অর্ডারের ইতিহাস")}}</summary><p v-for="event in o.timeline">{{new Date(event.at).toLocaleString(bengali?"bn-BD":"en-GB")}} · {{event.cancel?$l("Cancelled"):t(...steps[event.stage])}}</p></details><progress v-if="!o.cancelled" :value="o.stage + 1" max="6"></progress>
         <div class="flex gap-4 flex-wrap mt-3">
           <button @click="invoice = invoice === o ? null : o">
             {{ t("Invoice", "চালান") }}

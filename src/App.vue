@@ -28,7 +28,7 @@ import { defineAsyncComponent } from "vue";
 const Manager = defineAsyncComponent(() => import("./Manager.vue"));
 import { warning, db } from "./ledger";
 import { useShop, groups, products as all } from "./shop";
-import Product from "./Product.vue";
+import {local as $lSafe} from "./locale";import Theme from "./Theme.vue";import Product from "./Product.vue";
 import Services from "./Services.vue";
 const s = useShop(),
   t = s.t,
@@ -39,12 +39,15 @@ watch(
   (b) => (document.documentElement.lang = b ? "bn" : "en"),
   { immediate: true },
 );
+const offline=ref(!navigator.onLine)
+window.addEventListener('online',()=>offline.value=false)
+window.addEventListener('offline',()=>offline.value=true)
 const page = computed(() => route.params.page || "home");
 const products = computed(() => all.filter((p) => p.active && p.online));
 const current = computed(() =>
   products.value.find((p) => p.id === Number(route.params.id)),
 );
-const minPrice = ref(""),
+const discounted=ref(false);const minPrice = ref(""),
   maxPrice = ref(""),
   stockOnly = ref(false),
   rxOnly = ref(false);
@@ -90,7 +93,7 @@ watch(
     group.value = route.query.category ?? "";
     brand.value = route.query.brand || "";
     form.value = sort.value = minPrice.value = maxPrice.value = "";
-    stockOnly.value = rxOnly.value = false;
+    discounted.value=stockOnly.value = rxOnly.value = false;
   },
   { immediate: true },
 );
@@ -108,7 +111,7 @@ const matches = computed(() =>
       p.barcode,
       p.brand,
       p.type,
-      ...groups[p.group],
+      ...groups[p.group],p.variant,p.strength,$lSafe(p.generic),$lSafe(p.brand),
     ]
       .join(" ")
       .toLowerCase()
@@ -126,7 +129,7 @@ const list = computed(() => {
       (!minPrice.value || p.price >= minPrice.value) &&
       (maxPrice.value === "" || p.price <= maxPrice.value) &&
       (!stockOnly.value || p.stock > 0) &&
-      (!rxOnly.value || p.rx),
+      (!rxOnly.value || p.rx)&&(!discounted.value||p.mrp>p.price),
   );
   return sort.value
     ? items.sort((a, b) =>
@@ -158,12 +161,12 @@ function reset() {
     minPrice.value =
     maxPrice.value =
       "";
-  stockOnly.value = rxOnly.value = false;
+  discounted.value=stockOnly.value = rxOnly.value = false;
   router.push("/shop");
 }
 </script>
 <template>
-  <div v-if="warning">{{ $l(warning) }}</div>
+  <div class="bg-amber-100 text-amber-950 text-center p-2" v-if="offline" role="status">{{t("Offline · Changes stay in this browser","অফলাইন · পরিবর্তন এই ব্রাউজারে থাকবে")}}</div><div v-if="warning">{{ $l(warning) }}</div>
   <Manager v-if="page === 'admin'" :key="route.params.id" /><template v-else>
     <div class="strip">
       <div class="wrap row">
@@ -172,7 +175,7 @@ function reset() {
             t("Demo storefront · No real orders", "নমুনা দোকান · বাস্তব অর্ডার নয়")
           }}</span
         >
-        <div class="flex gap-5">
+        <div class="flex gap-3"><Theme/>
           <RouterLink class="desktop" to="/admin">{{
             t("Pharmacy manager", "ম্যানেজার")
           }}</RouterLink><RouterLink class="desktop" to="/tracking"
@@ -298,8 +301,8 @@ function reset() {
         </div>
         <template
           v-for="(set, i) in [
-            products.filter((p) => p.group === 0 && p.stock).slice(0, 4),
-            products.filter((p) => p.group !== 0 && p.stock).slice(0, 4),
+            products.filter((p) => p.group === 0 && p.stock).sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)).slice(0, 4),
+            products.filter((p) => p.group !== 0 && p.stock).sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)).slice(0, 4),
           ]"
           :key="i"
         >
@@ -401,7 +404,7 @@ function reset() {
           /><label
             ><input type="checkbox" v-model="stockOnly" />
             {{ t("In stock", "মজুত আছে") }}</label
-          ><label><input type="checkbox" v-model="rxOnly" /> {{ $l("Rx") }}</label
+          ><label><input type="checkbox" v-model="discounted"/> {{t('On sale','ছাড় আছে')}}</label><label><input type="checkbox" v-model="rxOnly" /> {{ $l("Rx") }}</label
           ><button @click="reset">
             {{ t("Clear filters", "ফিল্টার মুছুন") }}
           </button>

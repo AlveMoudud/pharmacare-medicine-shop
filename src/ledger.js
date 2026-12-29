@@ -247,7 +247,7 @@ export function sell(
     else b.held += a.n;
   }
   for (const approval of approvals) approval.used = order.id;
-  db.orders.unshift(order);
+  order.timeline=[{stage:order.stage,at:Date.now()}];db.orders.unshift(order);
   audit(
     pos ? "POS sale" : "Stock reserved",
     "#" + order.id + " · " + alloc.map((a) => a.batch + " × " + a.n).join(", "),
@@ -280,7 +280,7 @@ export function advance(o, cancel = false) {
     o.paid = true;
     o.completed = date();
   }
-  audit(
+  ;(o.timeline??=[]).push({stage:o.stage,cancel,at:Date.now()});audit(
     cancel ? "Cancelled" : stages[o.stage],
     "#" + o.id,
     globalThis.location?.hash.includes("/admin") ? role.value : "Customer",

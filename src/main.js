@@ -12,3 +12,7 @@ const router = createRouter({
 });
 import { RouterView } from "vue-router";
 const app=createApp(RouterView);app.config.globalProperties.$l=local;app.use(createPinia()).use(router).mount("#app");
+
+if(import.meta.env.PROD && 'serviceWorker' in navigator){
+ navigator.serviceWorker.register('/offline.js',{updateViaCache:'none'}).catch(()=>console.warn('Offline cache unavailable'))
+}

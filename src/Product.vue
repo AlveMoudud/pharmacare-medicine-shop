@@ -48,7 +48,7 @@ const s = useShop(),
         ><h3>{{ s.name(p) }}</h3></RouterLink
       >
       <p v-if="detail">
-        {{ $l([p.generic, p.strength, p.description, p.storage]
+        {{ $l([p.generic,p.variant, p.strength, p.description, p.storage]
             .filter(Boolean)
             .join(" · ")) }}<br />{{ $l(p.type) }} · {{ $l(p.stock) }}
         {{ t("units available in this demo", "টি নমুনা মজুত") }}<br />{{
@@ -58,7 +58,7 @@ const s = useShop(),
           )
         }}
       </p>
-      <small v-if="p.rx"
+      <small v-if="p.mrp>p.price"><del>৳{{$l(p.mrp)}}</del> · {{t('Save','সাশ্রয়')}} {{$l(Math.round((p.mrp-p.price)*100/p.mrp))}}%</small><small v-if="p.rx"
         >{{ $l("Rx ·") }} {{ t("Demo approval required", "অনুমোদন প্রয়োজন") }}</small
       ><small v-if="!p.stock">{{ t("Sold out", "মজুত নেই") }}</small
       ><small v-else class="green">● {{ t("In stock", "মজুত আছে") }}</small>

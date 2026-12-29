@@ -15,6 +15,7 @@ defineProps({ order: Object });
     <p> {{ $l("Discount") }} {{ money(order.discount) }} {{ $l("· Delivery") }} {{ money(order.fee) }}
     </p>
     <p>{{ $l('Tax') }} {{ money(order.tax||0) }} · {{ $l('Transaction') }} PC-{{order.id}}</p>
+<p>{{$l("Batch")}} · {{order.alloc.map(a=>a.batch+" × "+$l(a.n)).join(", ")}}</p>
 <h3>{{ money(order.total) }} · {{ $l(order.method) }}</h3>
     <p>
       {{ $l(order.refunded
