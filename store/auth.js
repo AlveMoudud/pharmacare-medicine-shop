@@ -20,6 +20,7 @@ export async function auth(app,db){
  app.post('/api/logout',async(req,res)=>{if(req.sid)await sessions.deleteOne({_id:req.sid});res.clearCookie('pcid');res.json({ok:true})})
  app.post('/api/auth',async(req,res)=>{
  const {mode,password,bootstrap}=req.body||{},email=String(req.body?.email||'').trim().toLowerCase()
+ if(!["login","register","owner"].includes(mode))return res.status(400).json({error:"Invalid action"})
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>180||typeof password!=='string'||password.length<12||password.length>128)return res.status(400).json({error:'Enter a valid email and 12–128 character password'})
  const bucket=Math.floor(Date.now()/600000)
  for(const id of [email,req.ip]){

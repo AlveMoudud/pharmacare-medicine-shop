@@ -140,7 +140,7 @@ app.patch("/api/admin/:id", async (req, res) => {
     next = { Placed: "Packed", Packed: "Dispatched", Dispatched: "Delivered" }[
       status
     ];
-  if (typeof next !== "string") fail(400, "Invalid stage");
+  if (typeof status !== "string" || typeof next !== "string") fail(400, "Invalid stage");
   const query = { _id: req.params.id, status };
   if(req.user?.role==="Courier"){if(status!=="Dispatched") fail(403,"Forbidden");query.driver=req.user._id}const changed = db
     ? (
