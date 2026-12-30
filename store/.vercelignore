@@ -5,3 +5,6 @@ demo.mjs
 .env*
 node_modules
 dist
+.local-db
+local.mjs
+ui-test.mjs

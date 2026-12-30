@@ -9,7 +9,8 @@
     "dev": "npm run build && node server.js",
     "start": "node server.js",
     "test:mongo": "node integration.mjs",
-    "demo": "npm run build && node demo.mjs"
+    "demo": "npm run build && node demo.mjs",
+    "local": "npm run build && node local.mjs"
   },
   "keywords": [],
   "author": "",
